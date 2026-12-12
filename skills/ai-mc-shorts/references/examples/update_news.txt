@@ -1,0 +1,21 @@
+One block now crafts without you.
+
+The crafter arrived in version one point twenty one.
+Before it, packing ingots into blocks meant clicking a table yourself, stack after stack.
+Now you set the recipe, send one redstone pulse, and the finished item shoots out.
+
+But the second trick is better.
+You can switch off any of its nine slots, so hoppers only fill the shape your recipe needs.
+
+But one pulse only makes one item.
+So you wire up a clock to keep it firing.
+Except that clock never stops, even when the crafter is starving.
+A comparator fixes it, because it counts every slot that is filled or switched off.
+So you fire only at nine.
+The next problem is the output, but the crafter pushes straight into a chest it faces.
+Then the line runs until storage fills.
+
+Ingots go in one side.
+Blocks stream out the other and the chest climbs while you stand completely still.
+
+Your crafting table is retired.

@@ -10,7 +10,8 @@ acts the player and mobs from a plan you write, records it, and exports the came
 timings, and the editor cuts everything on the words.
 
 Two formats:
-- **short** (default, the main focus): 1080x1920 (9:16), 30-70 s, for YouTube Shorts / TikTok / Reels.
+- **short** (default, the main focus): 1080x1920 (9:16), for YouTube Shorts / TikTok / Reels. New Shorts follow the
+  retention rules below (55-62 s).
 - **wide**: 1920x1080 (16:9), 3-15 min, for normal long-form YouTube. Use it only when the user asks for a long,
   wide, horizontal or "normal YouTube" video. Then also read `references/wide.md`.
 
@@ -24,6 +25,22 @@ Two formats:
 ## Working folder (`mc-pipeline/`)
 
 Keep all video projects, queues, helper scripts, renders, and scratch work inside a dedicated `mc-pipeline/` folder in the user's main working directory — never clutter the skill folder or the user's repository root with project/scratch files. `mcs.py new <topic-name>` creates `mc-pipeline/<topic-name>/` automatically when run from the working directory (or pass `--dir <path>/mc-pipeline`).
+
+## Retention Shorts (the default for new Shorts)
+
+Read `references/archetypes.md` before writing. In short:
+
+- **Four archetypes:** `exploit_compact`, `update_news`, `two_in_one_hack`, `iterative_discovery`.
+- **Six beats, one paragraph each:** hook, proof, reset, progression, payoff, closer. 135-175 words, 55-62 s.
+  The linter rejects banned openers, a missing or mistimed mid-video reset and flat walkthroughs.
+- **Brand:** a selectable comment catalyst (`edition_reveal`, `deliberate_omission`, `understated_claim`) and an
+  optional signature gag (a block palette swap that is never mentioned).
+- **Picture:** average shot 1.6-2.2 s (static 3.2 s max), aerial, wide, close and HUD shots alternating, bright
+  lighting, overlays driven from `storyboard.json`.
+- **Sound and text:** 165 words a minute, tight gaps, a lo-fi bed under the voice, 1-2 word pop-in captions at 63 %.
+- **Delivery:** an anti-spoiler publish pack and a measured post-render audit.
+
+`python3 mcs.py new <name> --no-retention` gives the older, faster style (also what wide videos use).
 
 ## The loop (follow it exactly)
 
@@ -58,13 +75,13 @@ Rules for the loop:
 |---|---|---|---|---|
 | 1 | Topic | `1-topic.md` | `references/topics.md` | `python3 scripts/yt_search.py "<idea>"` |
 | 2 | Facts | `2-facts.md` | `references/script.md` Part 1 | in-game tests: `scene.py run <test> --record` |
-| 3 | Script | `script.txt` (one sentence per line) | `references/script.md` Parts 2-3 | `python3 mcs.py script` |
+| 3 | Script | `script.txt` (one sentence per line; retention: 6 paragraphs) | `references/archetypes.md` / `script.md` Parts 2-3 | `python3 mcs.py script` |
 | 4 | Voice | `voice.wav`, `words.json`, `lines.json` | `references/tts.md` (only if it fails) | `python3 mcs.py voice` |
-| 5 | Shot plan | `5-shots.md` | `references/shots.md` | - |
+| 5 | Shot plan | `storyboard.json` (older style: `5-shots.md`) | `references/archetypes.md`, `shots.md` | `python3 mcs.py storyboard` |
 | 6 | Scene plans | `plans/<scene>.json` | `references/plans.md` | `python3 mcs.py check` |
 | 7 | Film | `scenes/<scene>/*.mp4` | `references/plans.md` (Recording) | `python3 mcs.py preview`, then `film` |
 | 8 | Edit | `edit.json`, the video | `references/edit.md` | `python3 mcs.py edit --check`, then `edit` |
-| 9 | Review | `9-upload.md` (title, description, tags) | `references/review.md` | `python3 mcs.py qa`, `stop` |
+| 9 | Review | `publish_pack.json` (older style: `9-upload.md`) | `references/review.md` | `python3 mcs.py audit`, `publish`, `stop` |
 
 ## Autopilot (default) vs. interactive
 
@@ -94,7 +111,8 @@ Rules for the loop:
 - **Topic:** something players *want* or argue about; the answer can't be guessed from the title.
 - **Facts:** every number confirmed in-game or in a named source, with edition and version.
 - **Script:** the voice starts on frame 0, the hook is sentence 1, one idea per sentence, no hedging, a twist or
-  physical punchline at the end. Pace: ~3.8-4.0 words/s for short, ~2.6-3.0 for wide.
+  physical punchline at the end. Pace: ~2.75 words/s (165 a minute) for retention Shorts, ~3.8-4.0 with
+  `--no-retention`, ~2.6-3.0 for wide.
 - **Shots:** every line shows what its words say, with something built, transformed or happening on camera. Camera
   moves last ~0.45 s or the camera is locked still (no slow drift). Subject ~30-40 % of the frame height in short.
 - **Plans:** trigger actions on logged events (`after`), never guessed ticks. Preview first, inspect every
@@ -108,11 +126,16 @@ Rules for the loop:
 | Task | Command |
 |---|---|
 | What to do next (always) | `python3 mcs.py next <project>` |
-| New project (`--format wide` for 16:9) | `python3 mcs.py new <name> [--format short\|wide]` |
+| New project (`--format wide` for 16:9) | `python3 mcs.py new <name> [--format short\|wide] [--archetype <id>] [--catalyst <id>] [--no-retention]` |
+| Script brief for the archetype | `python3 mcs.py template script [--write]` |
+| Storyboard: make / validate | `python3 mcs.py storyboard [--force]` / `storyboard --check` |
+| Publish pack / post-render audit | `python3 mcs.py publish [--force]` / `audit` |
+| Dry run of all 4 archetypes (no game) | `python3 mcs.py dryrun [--out <folder>]` |
+| Brand settings | `python3 mcs.py config [--archetype <id>] [--catalyst <id>] [--handle @you] [--accent y] [--bgm auto\|none\|<file>] [--signature-gag on\|off] [--gag-name <name>]` |
 | Starting plan / edit.json | `python3 mcs.py template plan <scene> --write` / `python3 mcs.py template edit --write` |
 | Check / set up the machine | `python3 mcs.py doctor` / `python3 mcs.py setup [--headless] [--no-shaders] [--whisper] [--tts <provider>]` |
 | View / update skill config | `python3 mcs.py config [--show] [--headless\|--no-headless] [--tts <provider>] [--voice <id>]` |
-| Script check / voice / plan check | `python3 mcs.py script` / `voice [--voice ID --speed 1.1]` / `check` |
+| Script check / voice / plan check | `python3 mcs.py script` / `voice [--voice ID --speed 1.1 --wpm 165]` / `check` |
 | Preview / film / edit / QA | `python3 mcs.py preview` / `film [scene ...]` / `edit [--check]` / `qa` |
 | Close the game | `python3 mcs.py stop` |
 
@@ -121,11 +144,17 @@ The `mcs.py` commands take the project folder as their first argument, or use th
 `engine/tools/scene.py` (setup, doctor, check, run --preview/--record/--export, stop; `--format`, `--out`,
 `--headless`), `engine/tools/tts.py` (speak, voices, setup, test), `engine/tools/edit.py <edit.json> [--check]`,
 `engine/tools/qa.py <scene folder | video | edit.json>`, `engine/tools/check_smooth.py <video>`,
-`scripts/check_script.py <script.txt> [--format wide]`, `scripts/yt_search.py "<query>"`.
+`engine/tools/qa_audit.py <video> [--voice voice.wav] [--strict]`,
+`scripts/check_script.py <script.txt> [--format wide] [--retention]`, `scripts/yt_search.py "<query>"`.
 
 Voices (`references/tts.md`): `edge` (free, default), `kokoro`, `piper` (offline), `elevenlabs`, `openai` (or any
 OpenAI-compatible server), `qwen3` (Qwen3-TTS: Alibaba Cloud key or a local/OpenAI-compatible server), `custom`,
 `file` (the user's own recording). Word timings come from the provider or, automatically, from Whisper.
+
+## Tests
+
+`python3 -m unittest discover -s tests` from this skill's folder. The render test needs Pillow and ffmpeg and takes a
+few minutes; the rest needs only Python.
 
 ## Platform notes
 
@@ -149,6 +178,9 @@ OpenAI-compatible server), `qwen3` (Qwen3-TTS: Alibaba Cloud key or a local/Open
   `cameras` (`frame` + optional `"preset": "hero_hook|two_shot|over_shoulder|orbit_reveal|top_down"`, `move` +
   `"subject"`, `keys`, `pos` + `look`, or `pov`), `export` (`{"width", "height", "fps": 30, "shaders": true,
   "timeOfDay": 1000}`; the size comes from `format` and shaders default on when left out).
+- **Retention keys** in `edit.json` (written by the storyboard compiler): `"retention": true`, `handle`, `accent`,
+  `bgm`, `bgm_lufs`, `beat_sfx`, `"captions": {"style": "retention"}`, shot `zoom`, and the overlay kinds `hud_flash`,
+  `prohibited_badge`, `graphic_diagram`, `cutaway_timelapse`, `day_night_timelapse` in `graphics`.
 - **Edit** (`edit.json`): `format`, `voice`, `script`, `words`, `out`, `scenes` (`"scenes"` in a project), `shots`
   (`[{"at": 0 | "phrase[#N]", "src": "scene/camera", "start": 0 | "event[+-sec]" | "column@event", "band", "whip",
   "burst", "speed", "shake", "punch", "split"}]`), `captions` (`{"style": "minecraft", "keywords": {"word": "g"}}`),

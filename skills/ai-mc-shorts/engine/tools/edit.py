@@ -66,6 +66,12 @@ Graphics ("graphics": [...]), drawn in the game's own font, each with "at" and "
   {"kind": "flash", "dur": 0.2}              a white flash on an impact
   Positions are pixels of the output; with a custom "size" the defaults scale with it.
 Sounds: whoosh, pop, click, levelup, orb, hit, explode (from your installed game where needed), or a file path.
+
+Retention Shorts ("retention": true, written by the storyboard compiler): 1-2 word pop-in captions at 63 % height
+with the @handle below ("captions": {"style": "retention"}), the overlay primitives of tools/overlays.py in
+"graphics", shots over their cap split with a punch-in, vanilla SFX on beat changes ("beat_sfx": false to stop), a
+music bed under the voice ("bgm": "auto" | "none" | file) and the post-render audit (tools/qa_audit.py).
+Shot "zoom": 1.18 punches the picture in for the whole shot.
 """
 import difflib
 import glob
@@ -82,6 +88,11 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import formats  # noqa: E402  (tools/formats.py: the video formats, standard library only)
+import audio  # noqa: E402
+import captions  # noqa: E402
+import overlays  # noqa: E402
+import retention  # noqa: E402
+import storyboard  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 W, H, FPS = 1080, 1920, 30   # the default (short) size; each build resolves its own (resolve_format) and uses that
@@ -211,6 +222,10 @@ def hud_band(fmt, w, h, lay, src, gui=5):
 
 def run(cmd):
     subprocess.run(cmd, check=True)
+
+
+BEAT_SFX = {"proof": ("click", 0.7), "reset": ("levelup", 0.6), "progression": ("orb", 0.7),
+            "payoff": ("levelup", 0.7), "closer": ("pop", 0.8)}
 
 
 def dur(f):
@@ -710,7 +725,9 @@ def render_graphic(g, sheet, length, folder, size=None, lay=None):
     for f in range(n):
         u = f / FPS
         fr = Image.new("RGBA", (vw, vh))
-        if kind == "text":            # big text that pops in with an overshoot and pops out at the end
+        if kind in overlays.KINDS:
+            fr = overlays.draw(g, u, length, (vw, vh), lambda t, c, sc: mc_caption(sheet, [(t, c)], sc))
+        elif kind == "text":            # big text that pops in with an overshoot and pops out at the end
             scale = int(g.get("size", L["text_size"]))
             img = mc_caption(sheet, [(str(g["text"]), g.get("color", "y"))], scale)
             k = ease_out_back(u / 0.22) if u < 0.22 else (max(0.0, 1 - (u - (length - 0.15)) / 0.15) if u > length - 0.15 else 1.0)
@@ -764,6 +781,24 @@ def render_graphic(g, sheet, length, folder, size=None, lay=None):
     return mov
 
 
+def lay_cutaway(base, g, t0, t1, size, out):
+    """cutaway_timelapse: the other camera, sped up, over the picture from t0 to t1 (full frame, or an inset)."""
+    vw, vh = size
+    factor, length = float(g["factor"]), t1 - t0
+    if g.get("inset"):
+        w, h = even(vw * 0.6), even(vh * 0.34)
+        x, y = (vw - w) // 2, int(vh * 0.14)
+        frame = f"{cover(w, h)},drawbox=x=0:y=0:w=iw:h=ih:color=white:t=6"
+    else:
+        x, y, frame = 0, 0, cover(vw, vh)
+    fc = (f"[1:v]setpts=(PTS-STARTPTS)/{factor},fps={FPS},{frame}{hold(length)},setpts=PTS+{t0:.3f}/TB[c];"
+          f"[0:v][c]overlay={x}:{y}:enable='between(t,{t0:.3f},{t1:.3f})':eof_action=pass[v]")
+    run(["ffmpeg", "-v", "error", "-y", "-i", str(base), "-ss", f"{g['_ss']:.3f}", "-t", f"{length * factor:.3f}",
+         "-i", g["_src"], "-filter_complex", fc, "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "16",
+         "-preset", "fast", "-pix_fmt", "yuv420p", "-c:a", "copy", str(out)])
+    return out
+
+
 def shot_graph(s, r, whip_out, size, lay):
     """ffmpeg inputs and filter graph for one shot: (inputs, filter_complex) with outputs [vo] and [ao].
     s: the shot from edit.json; r: its sources as resolved before rendering (build's pre-flight): d (seconds on
@@ -777,8 +812,11 @@ def shot_graph(s, r, whip_out, size, lay):
         top += ",gblur=sigma=55:sigmaV=1.5:enable='lt(t,0.067)'"
     if whip_out:
         top += f",gblur=sigma=55:sigmaV=1.5:enable='gt(t,{d - 0.067:.3f})'"
-    fc = f"[0:v]{top}[top]"
     last = "top"
+    if float(s.get("zoom", 1.0)) > 1.0:   # a punched-in framing for the whole shot
+        z = float(s["zoom"])
+        top += f",scale={even(vw * z)}:{even(vh * z)},crop={vw}:{vh}"
+    fc = f"[0:v]{top}[top]"
     if r.get("split"):   # two views side by side: the middle half of each
         sp = r["split"]
         ins += ["-ss", f"{sp['ss']:.3f}", "-t", f"{d * speed + 0.2:.3f}", "-i", str(sp["src"])]
@@ -860,6 +898,12 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
         at = s.get("at", 0)
         t = 0.0 if k == 0 else (float(at) if isinstance(at, (int, float)) else phrase_time(words, at) - CUT_LEAD)
         shots.append({**s, "t": max(0.0, t)})
+    retain = bool(cfg.get("retention")) and fmt == "short"
+    brand = retention.load_config(overrides={k: cfg[k] for k in ("handle", "accent", "bgm", "bgm_lufs") if k in cfg})
+    if retain:
+        shots, pacing = storyboard.enforce_pacing(shots, words, total)
+        for note in pacing:
+            print(f"pacing: {note}")
     for a, b in zip(shots, shots[1:]):
         if b["t"] <= a["t"] + 0.2:
             sys.exit(f'shot at "{b.get("at")}" starts before or right on the previous one ({b["t"]:.2f} s vs {a["t"]:.2f} s)')
@@ -921,7 +965,9 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
         sc, cam, src = source(s["src"], "")
         c = sc.cams.get(cam, {})
         pov_crop = fmt == "short" and bool(c.get("pov", False)) and c.get("width") == 1620
-        ss, held = fit(f"shot {k + 1} ({s['src']})", src, max(0.0, sc.seconds(cam, s.get("start", 0))), d * speed, speed)
+        resume = float(s.get("resume", 0.0)) * speed   # the second half of a split shot carries on in the footage
+        ss, held = fit(f"shot {k + 1} ({s['src']})", src, max(0.0, sc.seconds(cam, s.get("start", 0))) + resume,
+                       d * speed, speed)
         # hold: seconds of last frame added (a little more than missing; the shot is cut to length anyway)
         r = {"d": d, "speed": speed, "sc": sc, "cam": cam, "src": src, "ss": ss, "held": held,
              "hold": held + 0.25 if held else 0.0, "pov_crop": pov_crop}
@@ -932,7 +978,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             sp = s["split"]
             ssc, scam, split_src = source(sp["src"], f"split of shot {k + 1}")
             sss, sheld = fit(f"shot {k + 1} split ({sp['src']})", split_src,
-                             max(0.0, ssc.seconds(scam, sp.get("start", s.get("start", 0)))), d * speed, speed)
+                             max(0.0, ssc.seconds(scam, sp.get("start", s.get("start", 0)))) + resume, d * speed, speed)
             r["split"] = {"src": split_src, "ss": sss, "hold": sheld + 0.25 if sheld else 0.0}
             p = video(split_src)
             if p:
@@ -940,7 +986,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
         if s.get("band"):
             bsc, bcam, band_src = source(s["band"], f"band of shot {k + 1}")
             bss, bheld = fit(f"shot {k + 1} band ({s['band']})", band_src,
-                             max(0.0, bsc.seconds(bcam, s.get("start", 0))), d * speed, speed)
+                             max(0.0, bsc.seconds(bcam, s.get("start", 0))) + resume, d * speed, speed)
             bc = bsc.cams.get(bcam, {})
             p = video(band_src)
             if p:
@@ -963,12 +1009,23 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
         cc = {"style": "none"}
     style = cc.get("style", "minecraft")
     gfx = cfg.get("graphics", [])
-    sheet = font_sheet() if (style == "minecraft" or gfx) else None
+    sheet = font_sheet() if (style in ("minecraft", "retention") or gfx) else None
     if gfx and sheet is None:
         sys.exit("graphics require the Minecraft font (start the game once or pass --mc-dir)")
     resolved_gfx = []
     for g in gfx:
         t0 = float(g["at"]) if isinstance(g["at"], (int, float)) else phrase_time(words, g["at"]) + float(g.get("offset", 0))
+        if g.get("kind") in overlays.KINDS:
+            bad = overlays.validate(g)
+            if bad:
+                sys.exit("overlay: " + "; ".join(bad))
+            g = {"dur": overlays.DEFAULT_DUR[g["kind"]], **g}
+            if g["kind"] == "cutaway_timelapse":
+                csc, ccam, csrc = source(g["src"], "cutaway_timelapse")
+                factor = float(g.get("factor", 8))
+                css, _ = fit(f"cutaway_timelapse ({g['src']})", csrc, max(0.0, csc.seconds(ccam, g.get("start", 0))),
+                             float(g["dur"]) * factor, factor)
+                g = {**g, "_src": str(csrc), "_ss": css, "factor": factor}
         if "until" in g:
             t1 = float(g["until"]) if isinstance(g["until"], (int, float)) else phrase_time(words, g["until"]) - CUT_LEAD
         else:
@@ -1019,11 +1076,12 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
 
     # captions
     keys, ycap, maxw = {norm(k): v for k, v in cc.get("keywords", {}).items()}, cc.get("y", L["cap_y"]), cc.get("max_words", L["max_words"])
+    retention_caps = style == "retention"
     if style == "minecraft" and sheet is None:
         print("note: Minecraft font not found (start the game once or pass --mc-dir); using plain captions")
         style = "plain"
     chunks, cur = [], []
-    for i, w in enumerate(words if style != "none" else []):
+    for i, w in enumerate(words if style not in ("none", "retention") else []):
         cur.append(i)
         if (w.get("w") and w["w"][-1] in ".,:;?!") or len(cur) == maxw or i == len(words) - 1:
             chunks.append(cur)
@@ -1071,6 +1129,11 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             fx_windows.append([round(s["t"] + float(pt), 3), round(s["t"] + float(pt) + 0.6, 3), "punch"])
     if resolved_gfx:
         for gi, (g, t0, t1) in enumerate(resolved_gfx):
+            if g.get("kind") == "cutaway_timelapse":
+                cur_v = lay_cutaway(cur_v, g, t0, t1, (W, H), Path(tmp) / f"cut{gi}.mp4")
+                fx_windows.append([round(t0, 3), round(t1, 3), "cutaway"])
+            elif g.get("kind") in overlays.KINDS:
+                fx_windows.append([round(t0, 3), round(t1, 3), g["kind"]])
             mov = render_graphic(g, sheet, t1 - t0, Path(tmp) / f"g{gi}", size=(W, H), lay=L)
             o = Path(tmp) / f"gv{gi}.mp4"
             run(["ffmpeg", "-v", "error", "-y", "-i", str(cur_v), "-itsoffset", f"{t0:.3f}", "-i", str(mov), "-filter_complex",
@@ -1082,6 +1145,34 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             if g.get("kind") in ("iris", "flash", "death_screen"):   # whole-picture effects: the smoothness check skips them
                 fx_windows.append([round(t0, 3), round(t1, 3), g["kind"]])
             print(f"graphic {gi + 1}: {g.get('kind', 'text')} {t0:.2f}-{t1:.2f} s")
+
+    # retention captions go over everything else, as one strip track
+    manifest_path = out.with_name(out.stem + "_captions.json")
+    manifest_path.unlink(missing_ok=True)
+    if retention_caps:
+        if sheet is None:
+            print("note: Minecraft font not found (start the game once or pass --mc-dir); using plain bold captions")
+            render = lambda ws, sc: plain_caption(ws, max(20, sc * 9))  # noqa: E731
+        else:
+            render = lambda ws, sc: captions.blocky(sheet, ws, sc)  # noqa: E731
+        caps = captions.timed(words, total, brand["accent"], cc.get("keywords"))
+        listing, top_y, manifest = captions.build_track(caps, total, (W, H), Path(tmp) / "caps", render, brand["handle"])
+        o = Path(tmp) / "captioned.mp4"
+        run(["ffmpeg", "-v", "error", "-y", "-i", str(cur_v), "-f", "concat", "-safe", "0", "-i", str(listing),
+             "-filter_complex", f"[1:v]format=rgba,fps={FPS}[c];[0:v][c]overlay=0:{top_y}:eof_action=pass[v]",
+             "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p",
+             "-c:a", "copy", str(o)])
+        cur_v = o
+        manifest_path.write_text(json.dumps({"size": [W, H], "handle": brand["handle"], "captions": manifest}),
+                                 encoding="utf-8")
+
+    if retain and cfg.get("beat_sfx", True) and cfg.get("script") and (here / cfg["script"]).exists():
+        script_text = (here / cfg["script"]).read_text(encoding="utf-8")
+        if len(retention.split_beats(script_text)) == len(retention.BEATS):
+            for span in storyboard.beat_spans(script_text, words):
+                if span["name"] in BEAT_SFX:
+                    name, vol = BEAT_SFX[span["name"]]
+                    resolved_sounds.append(({"sound": name, "vol": vol, "fallback": "pop"}, span["t0"]))
 
     # sound: game audio under the voice, whooshes on whips, placed sounds, then loudness
     fx = []
@@ -1107,11 +1198,18 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
              "hit": lambda: game_sound("damage/hit1", tmp), "explode": lambda: game_sound("random/explode1", tmp)}
     for sd, t in resolved_sounds:
         src = named[sd["sound"]]() if sd["sound"] in named else here / sd["sound"]
+        if src is None and sd.get("fallback"):
+            src = named[sd["fallback"]]()
         if src is None or not Path(src).exists():
             print(f"note: sound {sd['sound']} not found, skipped")
             continue
         place(src, t + float(sd.get("offset", 0)), float(sd.get("vol", 1.0)))
-    gdb = float(cfg.get("game_audio_db", -14))
+    gdb = float(cfg.get("game_audio_db", -18 if retain else -14))
+    if retain:
+        voice = audio.at_loudness(voice, Path(tmp) / "voice_lufs.wav", audio.VOICE_LUFS)
+        loop = audio.bgm_source(brand["bgm"], here, Path(os.environ.get("MC_SHORTS_CACHE") or ROOT / "run" / "audio"))
+        if loop:
+            fx.append(audio.at_loudness(loop, Path(tmp) / "bgm.wav", float(brand["bgm_lufs"]), seconds=total))
     ins = ["-i", str(cur_v), "-i", str(voice)] + sum((["-i", str(p)] for p in fx), [])
     n = 2 + len(fx)
     fl = [f"[0:a]aresample=48000:async=1:first_pts=0,volume={gdb}dB[g]", "[1:a]aresample=48000[vo]"] + [f"[{i}:a]anull[x{i}]" for i in range(2, n)]
@@ -1143,6 +1241,12 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
                                       here=here, total=total))
     except Exception as e:
         print(f"QA: check couldn't run ({e})")
+    if retain:
+        try:
+            import qa_audit
+            qa_audit.print_report(qa_audit.audit(out, here / cfg["voice"]))
+        except Exception as e:
+            print(f"AUDIT: couldn't run ({e})")
 
 
 if __name__ == "__main__":

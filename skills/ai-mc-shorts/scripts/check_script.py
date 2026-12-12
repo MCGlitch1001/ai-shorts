@@ -96,6 +96,8 @@ def main(argv=None):
                                                              "short 4.0, wide 2.8)")
     ap.add_argument("--max-seconds", type=float, default=None, help="longest the video may be (default: the format's, "
                                                                      "short 70, wide 1800)")
+    ap.add_argument("--retention", action="store_true", help="retention Shorts: \"but\" may open any number of "
+                                                             "sentences (the micro-loops need it)")
     a = ap.parse_args(argv)
     fmt, wps, max_s = format_defaults(a.format)
     if a.wps is not None:
@@ -138,7 +140,7 @@ def main(argv=None):
             fails.append(f'sentences {i} and {i+1} both start with "{openers[i]}"')
     crutch_counts = Counter(o for o in openers if o in CRUTCH)
     for w, n in crutch_counts.items():
-        if n > 2 * per_len:
+        if n > 2 * per_len and not (a.retention and w == "but"):
             fails.append(f'"{w}" opens {n} sentences (max {2 * per_len})')
     all_words = [norm(w) for s in sents for w in words(s)]
     for w in CRUTCH - {"but", "so", "now"}:

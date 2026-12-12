@@ -78,7 +78,7 @@ was, tick by tick, and every named moment). Full field list: `engine/README.md`.
   stretched over the whole plan reads as a slow drift, which the edit rules ban. Frame the subject at ~30-40 % of the
   frame height with room above its head for the line's graphic (see `shots.md`).
 - Give each line's moment 2-3 cameras (wide, side, close) so the edit has choice.
-- Mobs burn in daylight: record at night (`time set 18000`) and draw it as day at export (`"export": {"timeOfDay": 1000}`).
+- Mobs burn in daylight: record at night (`time set 18000`) and draw it as day at export (`"export": {"timeOfDay": 1000}`; retention plans use 6000, set for you).
 - Sleeping only works at night. Zombie loot and grass seeds fill the frame: `kill @e[type=item]` every few ticks.
 - Mobs on one team with the player ignore them; use two teams with `collisionRule never` to stop pushing.
 - Advancements pay XP: grant them in setup if XP matters. XP orbs only pull hard well inside 8 blocks.

@@ -10,7 +10,8 @@ Fix what fails first. Say what you checked.
 
 ## Script
 - [ ] Sentence one has the number or the curiosity gap, with no build-up.
-- [ ] 3.8-4.0 words/s for the planned length; `check_script.py` passes with no FAIL.
+- [ ] Pace fits the style (retention: 135-175 words in 6 beats; `--no-retention`: 3.8-4.0 words/s); the script check
+      passes with no FAIL.
 - [ ] Every claim is sourced in `2-facts.md`, true as worded, for the stated edition/version.
 - [ ] No hedging words; no repeated openers; crutch words at most twice.
 - [ ] Ends on a twist or a joke + a physical punchline. No outro.
@@ -36,6 +37,11 @@ Fix what fails first. Say what you checked.
 - [ ] Framing: the line's subject is ~30-40 % of the frame height, centred, the graphic above it, the caption below;
       60 %+ only about 1 shot in 5 (plus the hook). Counters tick on the physical event.
 - [ ] The ending shows the character or the punchline, and the last frame IS the punchline.
+
+## Retention Shorts only
+- [ ] `python3 mcs.py audit <project>` passes and `<out>_safezone.png` shows every caption clear of the app buttons.
+- [ ] The reset beat is a real second surprise, and the signature gag (if on) is never said or captioned.
+- [ ] `publish_pack.json` passes: nothing after Act 1 is given away.
 
 ## Finished cut only
 - [ ] No `QA FAIL` left in any `scenes/<scene>/qa.json` or in `<out>_qa.json` (`python3 mcs.py qa <project>` prints

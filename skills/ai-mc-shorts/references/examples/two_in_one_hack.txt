@@ -1,0 +1,22 @@
+One campfire does two jobs.
+
+Job one is dinner.
+Right click it with raw meat and it cooks four pieces at once.
+It never asks for coal, wood or any fuel, and a furnace can't say that.
+
+But the second job is free.
+Set it under a beehive and the smoke keeps the bees calm while you take their honey.
+
+But an open flame burns anything that walks into it.
+So you lay a carpet over the top.
+The smoke still rises, except now nobody gets toasted.
+Harvest too early and nothing happens, because the hive has to reach honey level five.
+So watch for the dripping texture.
+Tired of checking?
+Then load a dispenser with bottles or shears.
+But it needs a signal, until a comparator reads the hive and fires for you.
+
+Dinner sizzles on one side.
+Bottles of honey stack up on the other, and not a single bee complains.
+
+Pretty good for some sticks.

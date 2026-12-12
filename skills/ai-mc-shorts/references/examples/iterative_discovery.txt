@@ -1,0 +1,21 @@
+Version four needs zero clicks.
+
+Version one is just cane beside water.
+You wait for it to grow, you punch it, you pick it up.
+You never replant, because the bottom block stays in the ground.
+It works, and it is painfully boring.
+
+But an observer can see it grow.
+Point one at the third block, wire it to a piston, and the harvest fires itself.
+
+But now cane lands all over the floor.
+So you run water along the row to carry it into a hopper.
+Except items love to bounce back onto the dirt and sit there.
+Version three hides a minecart with a hopper under that dirt, so it grabs them straight through the block.
+But every piece copies cleanly, so add ten more.
+Then the chest fills, until a second one joins it.
+
+Pistons snap in a wave.
+Cane floods the chest and the counter keeps climbing while you walk away.
+
+I no longer visit my farm.

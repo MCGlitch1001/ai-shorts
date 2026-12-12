@@ -27,6 +27,8 @@
   event early) went from ~45% to ~80% of viewers staying. The first second decides the video.
 
 ### Pace and length
+- **Retention Shorts (the default): 165 words a minute, 135-175 words, 6 beats.** Follow `archetypes.md`; the numbers
+  in this section are for `--no-retention` Shorts.
 - **3.8-4.0 words a second.** 50 s ≈ 200 words, 30 s ≈ 115 words. Slower reads as boring on Shorts.
   (A wide long-form video is slower, ~2.6-3.0 words a second: check it with `--format wide`, see `references/wide.md`.)
 - A single fact needs 80-95 words (~25 s). A myth or a story needs 100-200. Past ~95 words, every sentence needs a

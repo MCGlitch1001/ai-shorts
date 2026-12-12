@@ -1103,6 +1103,11 @@ def load_plans(plan_paths, write_expanded=True, default_format=None, default_sha
             raise SystemExit(f"plan {p} must be a JSON object")
         path = orig_path
         changed = False
+        brand = None
+        if d.get("retention"):   # retention Shorts: the brand palette goes in before "set" is expanded
+            import retention
+            brand = retention.load_config()
+            changed = retention.apply_signature_gag(d, brand["signature_gag"])
         if visuals.needs_expand(d):
             try:
                 d = visuals.expand(d)
@@ -1113,6 +1118,8 @@ def load_plans(plan_paths, write_expanded=True, default_format=None, default_sha
             changed = apply_format(d, default_format) or changed
         except ValueError as e:
             raise SystemExit(f"plan {p}: {e}")
+        if brand is not None and retention.apply_lighting(d):   # bright, high-contrast by default
+            changed = True
         if default_shaders is not None and "shaders" not in d["export"]:   # the default look: shaders on
             d["export"] = {**d["export"], "shaders": bool(default_shaders)}
             changed = True

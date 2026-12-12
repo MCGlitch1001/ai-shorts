@@ -19,6 +19,16 @@ Made so ANY AI agent (big or small) can follow it: after every step, run `next` 
   python3 mcs.py qa [<project>]                       the sanity checks again on the scenes and the video
   python3 mcs.py stop                                 close the game
 
+Retention Shorts (the default for new vertical projects; --no-retention for the older style):
+  python3 mcs.py new <name> [--archetype exploit_compact|update_news|two_in_one_hack|iterative_discovery]
+                            [--catalyst edition_reveal|deliberate_omission|understated_claim]
+  python3 mcs.py template script                      the 6-beat writing brief for the project's archetype
+  python3 mcs.py script [<project>]                   lint; mechanical fixes are applied to script.txt
+  python3 mcs.py storyboard [<project>] [--check] [--force]    script -> storyboard.json, or validate it
+  python3 mcs.py publish [<project>] [--force]        publish_pack.json/.md (teases Act 1 only)
+  python3 mcs.py audit [<project>]                    post-render QA audit of the video
+  python3 mcs.py dryrun [--out DIR]                   storyboard + publish pack for all 4 archetypes, no game
+
 <project> defaults to the current folder when it holds a project.json. On Windows type `python` instead of `python3`.
 Every command prints what it did and what to run next. Nothing here needs anything but Python.
 """
@@ -39,6 +49,10 @@ ROOT = Path(__file__).resolve().parent
 ENGINE = ROOT / "engine"
 TOOLS = ENGINE / "tools"
 REFS = ROOT / "references"
+sys.path.insert(0, str(TOOLS))
+import publish  # noqa: E402  (all three are standard library only)
+import retention  # noqa: E402
+import storyboard  # noqa: E402
 WIN = os.name == "nt"
 PY = "python" if WIN else "python3"
 
@@ -159,6 +173,17 @@ class Project:
         self.format = norm_format(self.meta.get("format"))
         self.fmt = FORMATS[self.format]
         self.name = self.meta.get("name") or self.dir.name
+        self.retention = bool(self.meta.get("retention")) and self.format == "short"
+
+    def brand(self) -> dict:
+        keys = ("archetype", "comment_catalyst")
+        return retention.load_config(CONFIG_PATH, {k: self.meta.get(k) for k in keys})
+
+    def storyboard(self) -> Optional[dict]:
+        try:
+            return json.loads(self.f("storyboard.json").read_text(encoding="utf-8"))
+        except Exception:
+            return None
 
     # files
     def f(self, name: str) -> Path:
@@ -268,6 +293,12 @@ def cmd_new(a: argparse.Namespace) -> int:
     info = FORMATS[fmt]
     meta = {"name": a.name, "slug": slug(a.name), "format": fmt, "out": info["out"],
             "created": _dt.date.today().isoformat(), "skill": str(ROOT)}
+    if fmt == "short" and not a.no_retention:
+        saved = retention.load_config(CONFIG_PATH)
+        meta.update(retention=True, archetype=a.archetype or saved["archetype"],
+                    comment_catalyst=a.catalyst or saved["comment_catalyst"])
+        if meta["archetype"] not in retention.ARCHETYPES or meta["comment_catalyst"] not in retention.CATALYSTS:
+            raise SystemExit(f"unknown archetype or catalyst in config.json: {meta['archetype']}, {meta['comment_catalyst']}")
     (folder / "project.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     (folder / "STEPS.md").write_text(STEPS_MD.format(
         name=a.name, label="Short" if fmt == "short" else "long-form video", format=fmt, width=info["width"],
@@ -278,6 +309,21 @@ def cmd_new(a: argparse.Namespace) -> int:
 
 
 # ------------------------------------------------------------------ templates
+def retention_cameras(end: int) -> list[dict]:
+    """The camera set every storyboard beat cuts between: orbiting aerial, wide, tight close-up, first-person HUD."""
+    both = ["player", "creeper"]
+    return [
+        {"name": "hook", "from": 0, "to": end, "preset": "hero_hook", "frame": {"subjects": both}},
+        {"name": "aerial", "from": 0, "to": end, "frame": {"subjects": both, "size": "wide", "angle": [20, 110],
+                                                           "height": 35}},
+        {"name": "wide", "from": 0, "to": end, "frame": {"subjects": both, "size": "wide", "angle": [-50, -20],
+                                                         "height": 14}},
+        {"name": "close", "from": 0, "to": end, "frame": {"subjects": ["creeper"], "size": "close", "angle": 0,
+                                                          "height": 5}},
+        {"name": "hud", "from": 0, "to": end, "pov": True, "width": 1620, "height": 2880, "guiScale": 5},
+    ]
+
+
 def plan_template(scene: str, fmt: str, length: int, prefix: str = "") -> dict:
     """A small plan that passes `scene.py check` and films something real: a player, a mob, a floor, 3 cameras."""
     w, h = FORMATS[fmt]["width"], FORMATS[fmt]["height"]
@@ -375,13 +421,24 @@ def cmd_template(a: argparse.Namespace) -> int:
     try:
         proj = find_project(a.project)
     except SystemExit:
-        if a.kind == "edit" or a.write:
+        if a.kind in ("edit", "script") or a.write:
             raise
+    if a.kind == "script":
+        assert proj is not None
+        brand = proj.brand()
+        print(retention.writing_brief(brand["archetype"], brand["comment_catalyst"]))
+        print(f"\nExample of the shape (verify every fact before reusing one): "
+              f"{REFS / 'examples' / (brand['archetype'] + '.txt')}")
+        return 0
     if a.kind == "plan":
         if not a.scene:
             raise SystemExit("give the scene name: " + me("template", "plan", "line01", "--length", "100"))
         fmt = norm_format(a.format or (proj.format if proj else "short"))
         length = a.length
+        if length is None and proj is not None and proj.retention:
+            beat = next((b for b in (proj.storyboard() or {}).get("beats", []) if b["name"] == a.scene), None)
+            if beat:
+                length = int((beat["t1"] - beat["t0"]) * 20) + 40
         if length is None and proj is not None:   # size the scene from the voice when the line is known
             m = re.match(r"^line(\d+)$", a.scene)
             rows = proj.lines()
@@ -389,12 +446,24 @@ def cmd_template(a: argparse.Namespace) -> int:
                 length = int(rows[int(m.group(1)) - 1]["ticks"]) + 20
         prefix = f"{proj.meta.get('slug') or slug(proj.name)}-" if proj is not None else ""
         data = plan_template(a.scene, fmt, length or 100, prefix=prefix)
+        if proj is not None and proj.retention:
+            data.update(retention=True, cameras=retention_cameras(data["length"]), name=a.scene)
+            data["setup"] += ["time set 6000", "weather clear"]
         dest = proj.dir / "plans" / f"{a.scene}.json" if proj is not None else None
         if a.to and proj is not None:
             dest = (proj.dir / a.to).resolve()
     else:
         assert proj is not None
-        data = edit_template(proj)
+        if proj.retention:
+            board = proj.storyboard()
+            if board is None:
+                raise SystemExit("make the storyboard first: " + me("storyboard", proj.dir))
+            fails = [i["msg"] for i in storyboard.validate(board) if i["level"] == "FAIL"]
+            if fails:
+                raise SystemExit("storyboard.json is not valid:\n  " + "\n  ".join(fails))
+            data = storyboard.compile_edit(board, proj.meta.get("out") or proj.fmt["out"])
+        else:
+            data = edit_template(proj)
         dest = proj.f("edit.json")
     text = json.dumps(data, indent=2) + "\n"
     if a.write:
@@ -416,9 +485,28 @@ def cmd_template(a: argparse.Namespace) -> int:
 
 
 # ------------------------------------------------------------------ the step machine
+def _lint(p: Project, revise: bool = False) -> dict:
+    brand = p.brand()
+    return retention.lint_script(p.f("script.txt").read_text(encoding="utf-8"), brand["archetype"],
+                                 brand["comment_catalyst"], brand["signature_gag"], brand["wpm"], revise=revise)
+
+
+def _lint_text(result: dict) -> str:
+    rows = [f"revised: {c}" for c in result["changes"]]
+    rows += [f"{i['level']} {i['msg']}" for i in result["issues"]]
+    if result["brief"]:
+        rows += ["", result["brief"]]
+    return "\n".join(rows) + "\n"
+
+
 def _script_check(p: Project) -> tuple[bool, str]:
     if not filled(p.f("script.txt"), 10):
         return False, ""
+    if p.retention:
+        lint = _lint(p)
+        r = run_tool([ROOT / "scripts" / "check_script.py", p.f("script.txt"), "--format", p.format, "--retention",
+                      "--wps", str(p.brand()["wpm"] / 60)], capture=True)
+        return lint["ok"] and r.returncode == 0, (r.stdout or "") + (r.stderr or "") + _lint_text(lint)
     r = run_tool([ROOT / "scripts" / "check_script.py", p.f("script.txt"), "--format", p.format], capture=True)
     if r.returncode != 0 and "unrecognized arguments: --format" in (r.stderr or ""):
         r = run_tool([ROOT / "scripts" / "check_script.py", p.f("script.txt"), "--wps", str(p.fmt["wps"])], capture=True)
@@ -472,6 +560,23 @@ def _video_qa(p: Project) -> tuple[int, int, Path]:
         return 0, 0, qa
 
 
+def _pack_ok(p: Project) -> bool:
+    try:
+        pack = json.loads(p.f("publish_pack.json").read_text(encoding="utf-8"))
+        return not publish.validate(pack, p.f("script.txt").read_text(encoding="utf-8"))
+    except Exception:
+        return False
+
+
+def _audit_ok(p: Project) -> bool:
+    v = p.video()
+    report = v.with_name(v.stem + "_audit.json")
+    try:
+        return mtime(report) >= mtime(v) and json.loads(report.read_text(encoding="utf-8"))["ok"]
+    except Exception:
+        return False
+
+
 def status(p: Project) -> tuple[list[bool], dict]:
     """Which of the 9 steps are done, plus what the checks found."""
     found: dict[str, Any] = {}
@@ -485,10 +590,22 @@ def status(p: Project) -> tuple[list[bool], dict]:
                and mtime(p.f("voice.wav")) >= mtime(p.f("script.txt")))
     if done[3] and mtime(p.f("lines.json")) < mtime(p.f("words.json")):
         write_lines(p, quiet=True)   # the voice was made with tts.py directly: add the line timings
-    done[4] = filled(p.f("5-shots.md"))
+    board = p.storyboard() if p.retention else None
+    if p.retention:
+        issues = storyboard.validate(board) if board else []
+        found["board"] = [f"{i['level']} {i['msg']}" for i in issues]
+        done[4] = bool(board) and not any(i["level"] == "FAIL" or "TODO" in i["msg"] for i in issues) \
+            and mtime(p.f("storyboard.json")) >= mtime(p.f("voice.wav"))
+    else:
+        done[4] = filled(p.f("5-shots.md"))
     pl_ok, pl_out = _plans_check(p)
     found["plans"] = pl_out
     done[5] = pl_ok
+    if p.retention and board and pl_ok:
+        scenes = {s["src"].split("/")[0] for s in board.get("shots", []) if "/" in str(s.get("src"))}
+        missing = sorted(scenes - {x[0].stem for x in p.plans()})
+        found["missing_plans"] = missing
+        done[5] = not missing
     filmed, todo, notes = _scene_state(p)
     found["filmed"], found["todo"], found["scene_qa"] = filmed, todo, notes
     done[6] = bool(filmed) and not todo
@@ -498,7 +615,10 @@ def status(p: Project) -> tuple[list[bool], dict]:
     done[7] = p.f("edit.json").exists() and v.exists() and mtime(v) >= newest_input
     nf, nw, qa = _video_qa(p)
     found["video_qa"] = (nf, nw, qa)
-    done[8] = done[7] and filled(p.f("9-upload.md")) and nf == 0
+    if p.retention:
+        done[8] = done[7] and nf == 0 and _pack_ok(p) and _audit_ok(p)
+    else:
+        done[8] = done[7] and filled(p.f("9-upload.md")) and nf == 0
     # a step only counts when every step before it is done (a stale voice makes the plans stale too)
     for i in range(1, 9):
         if not done[i - 1]:
@@ -515,6 +635,8 @@ def step_text(i: int, p: Project, found: dict) -> list[str]:
     wide = fmt == "wide"
     wide_ref = [f"Also read: {ref('wide.md')} (what changes for 16:9 long-form)"] if wide else []
     words_target = "350-2500 words (3-15 min)" if wide else "115-250 words (30-70 s)"
+    if p.retention and i in (2, 4, 5, 7, 8):
+        return retention_step(i, p, found)
     if i == 0:
         return [f"Read: {ref('topics.md')}"] + wide_ref + [
             "Do:",
@@ -620,16 +742,60 @@ def step_text(i: int, p: Project, found: dict) -> list[str]:
     return lines
 
 
+def retention_step(i: int, p: Project, found: dict) -> list[str]:
+    d = p.dir
+    if i == 2:
+        lines = [f"Read: {ref('archetypes.md')}", "Do:",
+                 f"  1. Get the writing brief: {me('template', 'script', '--project', d)}",
+                 f"  2. Write {q(d / 'script.txt')}: 6 paragraphs (blank line between beats), one sentence per line,",
+                 f"     {retention.WORDS_MIN}-{retention.WORDS_MAX} words. Only facts from 2-facts.md.",
+                 f"  3. Lint it (mechanical fixes are applied for you): {me('script', d)}",
+                 "     Rewrite whatever still FAILs and lint again."]
+        lines += ["Last check said:"] + ["  " + ln for ln in (found.get("script") or "").strip().splitlines()[-20:]] \
+            if found.get("script") else []
+        return lines + ["Done when: the lint prints no FAIL."]
+    if i == 4:
+        return ([f"Read: {ref('archetypes.md', 'Storyboard')} and {ref('shots.md')}", "Do:",
+                 f"  1. Generate the storyboard from the voice: {me('storyboard', d)}",
+                 "  2. Edit storyboard.json: fill every on_screen, the frame_0_hook_shot description, and add overlays.",
+                 f"  3. Validate: {me('storyboard', d, '--check')}"]
+                + [f"  {x}" for x in (found.get("board") or [])[:10]]
+                + ["Done when: the check has no FAIL and no TODO."])
+    if i == 5:
+        lines = [f"Read: {ref('plans.md')}", "Do:",
+                 "  1. One plan per beat, from the template (it has the aerial, wide, close and hud cameras):"]
+        lines += [f"     {me('template', 'plan', beat, '--write', '--project', d)}" for beat in retention.BEATS]
+        lines += ["  2. Build what the storyboard's on_screen says in each.", f"  3. Validate: {me('check', d)}"]
+        if found.get("missing_plans"):
+            lines.append(f"Plans still missing: {', '.join(found['missing_plans'])}")
+        lines += ["  " + ln for ln in (found.get("plans") or "").strip().splitlines()[-12:]]
+        return lines + ["Done when: the check prints OK for every beat's plan."]
+    if i == 7:
+        return [f"Read: {ref('edit.md')}", "Do:",
+                f"  1. Compile the storyboard: {me('template', 'edit', '--write', '--project', d)} (--force to redo)",
+                f"  2. Dry-run, then render: {me('edit', d, '--check')}  then  {me('edit', d)}",
+                "  3. Read the QA and AUDIT lines and open <out>_cuts.png and <out>_safezone.png.",
+                "Done when: the video exists and is newer than edit.json, the voice and the scenes."]
+    nf, nw, qa = found.get("video_qa") or (0, 0, Path("?"))
+    return [f"Read: {ref('review.md')}", "Do:",
+            f"  1. Fix every QA FAIL ({nf} now) in {q(qa)}; watch every WARN second ({nw} now).",
+            f"  2. Run the audit and fix every FAIL: {me('audit', d)}",
+            f"  3. Make the publish pack: {me('publish', d)}",
+            f"  4. Close the game: {me('stop')}",
+            "Done when: no QA or AUDIT FAIL and publish_pack.json passes. Then give the user the video and the pack."]
+
+
 def cmd_next(a: argparse.Namespace) -> int:
     p = find_project(a.project)
     done, found = status(p)
     names = ["topic", "facts", "script", "voice", "shots", "plans", "film", "edit", "review"]
     print(f"ai-mc-shorts project: {p.name}  [{p.format}: {p.fmt['width']}x{p.fmt['height']}, {p.fmt['aspect']}, "
-          f"{p.fmt['seconds']}]")
+          f"{'55-62 s' if p.retention else p.fmt['seconds']}]")
     print(f"folder: {p.dir}")
     print("progress: " + "  ".join(f"[{'x' if ok else ' '}] {k + 1} {n}" for k, (ok, n) in enumerate(zip(done, names))))
     if all(done):
-        print(f"\nALL DONE. Deliver {p.video()} and {p.f('9-upload.md')} to the user. (Game closed? {me('stop')})")
+        last = p.f("publish_pack.md" if p.retention else "9-upload.md")
+        print(f"\nALL DONE. Deliver {p.video()} and {last} to the user. (Game closed? {me('stop')})")
         return 0
     i = done.index(False)
     print(f"\nNEXT = STEP {i + 1} of 9: {names[i].upper()}")
@@ -657,6 +823,15 @@ def cmd_script(a: argparse.Namespace) -> int:
     p = find_project(a.project)
     if not p.f("script.txt").exists():
         raise SystemExit(f"write {p.f('script.txt')} first (one sentence per line)")
+    if p.retention:   # auto-revise what is mechanical, keeping the writer's original
+        result = _lint(p, revise=True)
+        if result["changes"]:
+            backup = p.f("script.orig.txt")
+            if not backup.exists():
+                backup.write_text(p.f("script.txt").read_text(encoding="utf-8"), encoding="utf-8")
+            p.f("script.txt").write_text(result["revised"], encoding="utf-8")
+            for change in result["changes"]:
+                print(f"revised: {change}")
     ok, out = _script_check(p)
     print(out.rstrip())
     print("script: OK" if ok else "script: fix every FAIL above, then run this again")
@@ -674,6 +849,12 @@ def cmd_voice(a: argparse.Namespace, extra: list[str]) -> int:
         args += ["--provider", str(tts_cfg["provider"])]
     if "--voice" not in extra and tts_cfg.get("voice"):
         args += ["--voice", str(tts_cfg["voice"])]
+    if p.retention:
+        if "--wpm" not in extra:
+            args += ["--wpm", str(p.brand()["wpm"])]
+        provider = extra[extra.index("--provider") + 1] if "--provider" in extra[:-1] else tts_cfg.get("provider", "edge")
+        if provider == "edge" and "--voice" not in extra and not tts_cfg.get("voice"):
+            args += ["--voice", "en-US-ChristopherNeural"]   # calm, even, authoritative
     args.extend(extra)
     r = run_tool(args)
     if r.returncode != 0:
@@ -761,6 +942,85 @@ def cmd_qa(a: argparse.Namespace) -> int:
     return run_tool([TOOLS / "qa.py", *targets]).returncode
 
 
+def cmd_storyboard(a: argparse.Namespace) -> int:
+    p = find_project(a.project)
+    dest = p.f("storyboard.json")
+    if not a.check:
+        if dest.exists() and not a.force:
+            raise SystemExit(f"{dest} already exists (--check to validate it, --force to regenerate it)")
+        if not p.f("script.txt").exists():
+            raise SystemExit(f"write {p.f('script.txt')} first")
+        try:
+            words = json.loads(p.f("words.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            words = None
+            print("note: no words.json yet, so timings are estimated; regenerate after the voice step")
+        board = storyboard.generate(p.f("script.txt").read_text(encoding="utf-8"), p.brand()["archetype"], words,
+                                    p.brand()["wpm"])
+        dest.write_text(json.dumps(board, indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {dest} ({len(board['shots'])} shots, {board['duration']:.1f} s)")
+    board = p.storyboard()
+    if board is None:
+        raise SystemExit(f"{dest} is missing or not valid JSON")
+    issues = storyboard.validate(board)
+    for i in issues:
+        print(f"{i['level']} {i['msg']}")
+    failed = any(i["level"] == "FAIL" for i in issues)
+    print("storyboard: fix every FAIL" if failed else "storyboard: OK")
+    return 1 if failed else 0
+
+
+def cmd_publish(a: argparse.Namespace) -> int:
+    p = find_project(a.project)
+    if not p.f("script.txt").exists():
+        raise SystemExit(f"write {p.f('script.txt')} first")
+    brand = p.brand()
+    pack = None
+    if p.f("publish_pack.json").exists() and not a.force:   # keep hand edits; just check them
+        pack = json.loads(p.f("publish_pack.json").read_text(encoding="utf-8"))
+    pack, errs = publish.write(p.dir, p.f("script.txt").read_text(encoding="utf-8"), brand["archetype"],
+                               brand["comment_catalyst"], pack)
+    print(publish.to_markdown(pack))
+    for e in errs:
+        print(f"FAIL {e}")
+    return 1 if errs else 0
+
+
+def cmd_audit(a: argparse.Namespace) -> int:
+    p = find_project(a.project)
+    args: list[Any] = [TOOLS / "qa_audit.py", p.video(), "--strict"]
+    if p.f("voice.wav").exists():
+        args += ["--voice", p.f("voice.wav")]
+    return run_tool(args).returncode
+
+
+def cmd_dryrun(a: argparse.Namespace) -> int:
+    """Everything that needs no game, voice or video, for each archetype, from the example scripts."""
+    root = Path(a.out).expanduser().resolve() if a.out else default_parent() / "dryrun"
+    rc = 0
+    for name in retention.ARCHETYPES:
+        script = (REFS / "examples" / f"{name}.txt").read_text(encoding="utf-8")
+        folder = root / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "script.txt").write_text(script, encoding="utf-8")
+        lint = retention.lint_script(script, name)
+        board = storyboard.generate(script, name)
+        (folder / "storyboard.json").write_text(json.dumps(board, indent=1) + "\n", encoding="utf-8")
+        board_fails = [i["msg"] for i in storyboard.validate(board) if i["level"] == "FAIL"]
+        edit = storyboard.compile_edit(board)
+        (folder / "edit.json").write_text(json.dumps(edit, indent=1) + "\n", encoding="utf-8")
+        _pack, pack_errs = publish.write(folder, script, name, retention.DEFAULT_CATALYST)
+        errs = [i["msg"] for i in lint["issues"] if i["level"] == "FAIL"] + board_fails + pack_errs
+        lengths = [s["t1"] - s["t0"] for s in board["shots"]]
+        print(f"{'FAIL' if errs else 'OK  '} {name:20s} {len(retention.words_of(script))} words, "
+              f"{board['duration']:.1f} s, {len(lengths)} shots (avg {sum(lengths) / len(lengths):.2f} s, "
+              f"max {max(lengths):.2f} s) -> {folder}")
+        for e in errs:
+            print(f"     {e}")
+        rc |= bool(errs)
+    return rc
+
+
 def _configure_tts_tool(provider: str, *, voice: Optional[str] = None, api_key: Optional[str] = None,
                         base_url: Optional[str] = None) -> int:
     args: list[Any] = [TOOLS / "tts.py", "setup", "--provider", provider, "--set-default"]
@@ -795,6 +1055,20 @@ def cmd_config(a: argparse.Namespace) -> int:
         tts_updates["voice"] = a.voice or None
     if tts_updates:
         updates["tts"] = tts_updates
+    brand = dict(load_skill_config().get("retention") or {})
+    for key, val in (("archetype", a.archetype), ("comment_catalyst", a.catalyst), ("handle", a.handle),
+                     ("bgm", a.bgm), ("accent", a.accent)):
+        if val is not None:
+            brand[key] = val
+    if a.signature_gag is not None or a.gag_name is not None:
+        gag = dict(brand.get("signature_gag") or {})
+        if a.signature_gag is not None:
+            gag["enabled"] = a.signature_gag == "on"
+        if a.gag_name is not None:
+            gag["name"] = a.gag_name
+        brand["signature_gag"] = gag
+    if brand != (load_skill_config().get("retention") or {}):
+        updates["retention"] = brand
 
     if updates:
         save_skill_config(updates)
@@ -865,10 +1139,25 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--format", default="short", help="short (9:16 Shorts, default) or wide (16:9 long-form)")
     n.add_argument("--dir", help="parent folder (default: the current folder)")
     n.add_argument("--force", action="store_true")
+    n.add_argument("--archetype", choices=list(retention.ARCHETYPES), help="script format (default: config, else "
+                                                                           "exploit_compact)")
+    n.add_argument("--catalyst", choices=list(retention.CATALYSTS), help="how the closer drives comments")
+    n.add_argument("--no-retention", action="store_true", help="the older short style, without the retention rules")
+    b = sub.add_parser("storyboard", help="make or validate storyboard.json")
+    b.add_argument("project", nargs="?")
+    b.add_argument("--check", action="store_true")
+    b.add_argument("--force", action="store_true")
+    pb = sub.add_parser("publish", help="make or check the publish pack")
+    pb.add_argument("project", nargs="?")
+    pb.add_argument("--force", action="store_true", help="regenerate over an existing pack")
+    au = sub.add_parser("audit", help="post-render QA audit")
+    au.add_argument("project", nargs="?")
+    dr = sub.add_parser("dryrun", help="storyboards and publish packs for all 4 archetypes")
+    dr.add_argument("--out")
     x = sub.add_parser("next", help="what to do now")
     x.add_argument("project", nargs="?")
     t = sub.add_parser("template", help="print or write a starting plan or edit.json")
-    t.add_argument("kind", choices=("plan", "edit"))
+    t.add_argument("kind", choices=("plan", "edit", "script"))
     t.add_argument("scene", nargs="?", help="scene name for a plan (line01, line02, ...)")
     t.add_argument("--length", type=int, help="plan length in ticks (default: from lines.json, else 100)")
     t.add_argument("--format", help="short or wide (default: the project's)")
@@ -917,6 +1206,13 @@ def build_parser() -> argparse.ArgumentParser:
     cf.add_argument("--mc-dir", help="default Minecraft install dir for fonts/sounds")
     cf.add_argument("--projects-dir", help="default parent folder for new video projects")
     cf.add_argument("--reset", action="store_true", help="remove skill config.json")
+    cf.add_argument("--archetype", choices=list(retention.ARCHETYPES), help="default archetype")
+    cf.add_argument("--catalyst", choices=list(retention.CATALYSTS), help="default comment catalyst")
+    cf.add_argument("--handle", help="@handle watermark under the captions")
+    cf.add_argument("--accent", choices=list("wyargpo"), help="caption accent colour")
+    cf.add_argument("--bgm", help="auto (generated loop), none, or an audio file")
+    cf.add_argument("--signature-gag", choices=("on", "off"), help="the unspoken brand block palette")
+    cf.add_argument("--gag-name", help="name of the gag (never to be said in a script)")
     return ap
 
 
@@ -939,7 +1235,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             and (Path.cwd() / "project.json").exists():
         a.scenes, a.project = [a.project] + list(a.scenes), None   # `film line02` inside a project folder
     handlers = {"new": cmd_new, "next": cmd_next, "template": cmd_template, "script": cmd_script, "check": cmd_check,
-                "preview": cmd_preview, "film": cmd_film, "edit": cmd_edit, "qa": cmd_qa, "config": cmd_config}
+                "preview": cmd_preview, "film": cmd_film, "edit": cmd_edit, "qa": cmd_qa, "config": cmd_config,
+                "storyboard": cmd_storyboard, "publish": cmd_publish, "audit": cmd_audit, "dryrun": cmd_dryrun}
     return handlers[a.cmd](a) or 0
 
 

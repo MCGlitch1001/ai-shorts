@@ -392,6 +392,7 @@ def synthesize_speech(
     cfg: dict[str, Any] | None = None,
     align_words: bool = False,
     script_text: str | None = None,
+    wpm: float | None = None,
 ) -> dict[str, Any]:
     """Run provider synthesis + broadcast 48 kHz stereo post-processing + timing shift.
 
@@ -431,6 +432,11 @@ def synthesize_speech(
             script_text = text
         words, words_note = align_words_with_whisper(final_wav, script_text)
         words_source = "whisper" if words else None
+    paced: dict[str, Any] | None = None
+    if wpm and words:   # retention delivery: long silences cut, even pace
+        import audio
+        words, paced = audio.pace_voice(Path(final_wav), words, script_text or text, float(wpm))
+        final_dur = paced["seconds"]
     if words_out is not None:
         words_path = Path(words_out)
         if words:
@@ -449,6 +455,7 @@ def synthesize_speech(
         "raw_duration": raw_dur,
         "duration": final_dur,
         "trimmed_s": trimmed_s,
+        "paced": paced,
     }
 
 
@@ -573,6 +580,7 @@ def _cmd_speak(args: argparse.Namespace) -> int:
         cfg=cfg,
         align_words=True,
         script_text=text if provider_name != "file" else None,
+        wpm=args.wpm,
     )
 
     msg = f"wrote {info['out_wav']} ({info['duration']:.2f}s, provider={info['provider']}, trimmed={info['trimmed_s']:.3f}s)"
@@ -582,6 +590,11 @@ def _cmd_speak(args: argparse.Namespace) -> int:
         note = info.get("words_note") or f"edit.py will need Whisper: {WHISPER_SETUP_CMD}"
         msg += f" [note: provider '{info['provider']}' did not emit word timings; {note}]"
     print(msg)
+    if info.get("paced"):
+        p = info["paced"]
+        print(f"paced: {p['wpm']:.0f} WPM, {p['removed_s']:.2f}s of silence cut, tempo x{p['tempo']:.2f}")
+    elif args.wpm:
+        print("WARN not paced: no word timings, so silences and speed were left as they were")
     if info["words_path"] is not None:
         print("words: aligned with Whisper" if info.get("words_source") == "whisper" else "words: from provider")
     if is_script_file and info["words"] and "\n" in text:
@@ -716,6 +729,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--provider", choices=PROVIDER_NAMES, help="TTS provider")
     sp.add_argument("--voice", help="provider voice name or ID")
     sp.add_argument("--speed", type=float, help="speaking speed multiplier (e.g. 1.0, 1.15)")
+    sp.add_argument("--wpm", type=float, help="pace the finished voice to this many words a minute and cut silences "
+                                              "over 0.18 s (0.30 s after a sentence)")
     sp.add_argument("--rate", help="explicit Edge TTS rate string (e.g. +15%%)")
     sp.add_argument("--pitch", help="explicit Edge TTS pitch string (e.g. +0Hz)")
     sp.add_argument("--model", help="provider model ID (elevenlabs/openai/qwen3)")

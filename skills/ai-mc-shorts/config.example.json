@@ -6,5 +6,19 @@
     "voice": null
   },
   "mc_dir": null,
-  "projects_dir": null
+  "projects_dir": null,
+  "retention": {
+    "archetype": "exploit_compact",
+    "comment_catalyst": "understated_claim",
+    "handle": "",
+    "accent": "y",
+    "bgm": "auto",
+    "bgm_lufs": -22,
+    "wpm": 165,
+    "signature_gag": {
+      "enabled": false,
+      "name": "quartz standard",
+      "banned_words": []
+    }
+  }
 }
