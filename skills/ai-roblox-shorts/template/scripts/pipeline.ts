@@ -39,7 +39,7 @@ function isStale(target: string, deps: string[]): boolean {
 
 function ensureBuilt(projDir: string) {
   const finalJson = path.join(projDir, "final.json");
-  const deps = [path.join(projDir, "story.json"), path.join(projDir, "words.json"), path.join(projDir, "cast.json")];
+  const deps = ["story.json", "words.json", "cast.json", "retention.json", "script.txt"].map((f) => path.join(projDir, f));
   if (isStale(finalJson, deps)) {
     runTsx("scripts/build-video.ts", [projDir], "Build final.json (story/words changed)");
   } else {
@@ -67,6 +67,7 @@ function main() {
 
   if (cmd === "check") {
     runTsx("scripts/build-video.ts", [projDir], "Build & Pre-flight");
+    if (fs.existsSync(path.join(projDir, "retention.json"))) run(py, ["scripts/retention.py", "check", projDir], "Retention checks");
     return;
   }
 
@@ -81,6 +82,7 @@ function main() {
   }
 
   ensureBuilt(projDir);
+  if (fs.existsSync(path.join(projDir, "retention.json"))) run(py, ["scripts/retention.py", "check", projDir], "Retention checks");
 
   if (cmd === "storyboard") {
     runTsx("scripts/storyboard.ts", [projDir, ...(finalBoard ? ["--final"] : [])], "Generate storyboard.json & beats.md");
@@ -109,6 +111,8 @@ function main() {
     } else {
       runTsx("scripts/render-headless.ts", [finalJson, outMp4, ...(draftFlag ? ["--draft"] : []), crfFlag, glFlag], "Render MP4 (Headless)");
     }
+    if (fs.existsSync(path.join(projDir, "retention.json")))
+      run(py, ["scripts/qa_audit.py", outMp4, "--final", finalJson], "Retention audit");
     return;
   }
 }

@@ -250,6 +250,10 @@ async function main() {
           `window.__initReel(${JSON.stringify({
             shots,
             captions: props.captions ?? [],
+            style: props.style,
+            handle: props.handle,
+            accent: props.accent,
+            overlays: props.overlays,
             width,
             height,
             scale,

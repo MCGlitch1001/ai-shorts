@@ -25,6 +25,21 @@ One persistent working folder holds the engine, every video's project, queues, h
 
 At the start of every session in the studio, read `lab/lessons.md`. It overrides the defaults in this skill where they differ.
 
+## Retention format (the default for a new video)
+
+A new video is a **55-62 s retention story** unless the user asks for the long world story or a time-travel comedy.
+Read `references/retention.md` before stage 1. It changes the numbers, not the gates:
+
+- one of four archetypes (`exploit_compact`, `update_news`, `two_in_one_hack`, `iterative_discovery`), 135-175 words
+  in 6 beats with a mid-video reset, checked by `scripts/retention.py lint`;
+- a comment catalyst, and an optional signature gag that is never said;
+- calm voice at 165 words a minute with tight gaps; lo-fi bed at -22 LUFS under the voice at -14;
+- a defined frame-0 hook shot, average shot 1.6-2.2 s, overlays, 1-2 word pop-in captions at 63 % with the handle;
+- an anti-spoiler publish pack and a measured audit of the MP4.
+
+Switch it on with `projects/<name>/retention.json`. The nine stages below describe the classic style; projects without
+that file, including every existing one, behave exactly as before.
+
 ## The pipeline
 Nine stages. **Stop at every gate marked ✋ and wait for the user's approval.** Do not run ahead: each later stage depends on what was approved. If the user changes something after a gate, redo the stages after it.
 
@@ -123,7 +138,7 @@ While `lab/config.json` has `"self_improve": true`: write `lab/reports/<name>.md
 ## Rules that hold at every stage
 - Characters hold still between gestures; the camera supplies the life with a push-in on nearly every shot.
 - Faces swap on the word that motivates them; gestures start on a word.
-- The caption baseline is at 71 % of the frame height: keep faces in the upper 45 %.
+- The caption baseline is at 71 % of the frame height (retention format: centred at 63 %): keep faces in the upper 45 %.
 - Only two transitions exist: a hard cut and a whip pan.
 - Every claim you make to the user about quality comes from a file you rendered and looked at, or a number a script printed. If a check was skipped, say so.
 
@@ -142,7 +157,12 @@ While `lab/config.json` has `"self_improve": true`: write `lab/reports/<name>.md
 | `references/voice.md` | stage 3, when the user wants a voice description |
 | `references/long-story-example.py` | stage 5: a complete generator for a 102-shot story (scenes, camera helpers, live faces, walking, crowds, sounds). Copy its helpers, not its story |
 | `references/catalogue.md` | stages 4 and 5: characters, expressions, gestures, sets, looks, effects, sound, camera recipes |
+| `references/retention.md` | stage 1, for every new video in the retention format |
 | `references/story-format.md` | stage 5 |
 | `references/qa-and-learning.md` | stages 4, 5, 8 and 9 |
 | `references/troubleshooting.md` | first-time setup; a command fails; a shot looks wrong |
 | `references/extending.md` | the story needs something the engine lacks; building a lesson into the engine |
+
+## Tests
+From the skill folder: `python3 -m unittest discover -s tests`. The audio tests need numpy and ffmpeg, the caption
+tests need Node; the rest needs only Python.

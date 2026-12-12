@@ -1,11 +1,14 @@
 """Checks a voice-over before it is accepted. Run after align.py.
-usage: python voice_check.py <narration.wav> <words.json>
+usage: python voice_check.py <narration.wav> <words.json> [--retention]
+--retention checks for a calm 165 words per minute with no pause over 0.35 s.
 Reports pace, pauses, level, clipping and noise, each against the target measured on the reference
 (188 words per minute including pauses; pauses median 0.36 s; no long gaps except deliberate ones)."""
 import sys, json, subprocess
 import numpy as np, imageio_ffmpeg
 
-wav, wj = sys.argv[1:3]
+argv = [x for x in sys.argv[1:] if x != "--retention"]
+retention = len(argv) < len(sys.argv) - 1
+wav, wj = argv[:2]
 d = json.load(open(wj, encoding="utf-8")); words, end = d["words"], d["speech_end"]
 raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", wav, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True, check=True).stdout
 a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
@@ -23,8 +26,13 @@ def line(name, value, ok, note=""):
     print(f"  {'ok  ' if ok else 'WARN'} {name:26s} {value}{('   ' + note) if note and not ok else ''}")
     if not ok: issues.append(name)
 print(f"voice-over: {len(words)} words, speech {start:.2f} to {end:.2f} s ({dur:.1f} s)")
-line("pace", f"{wpm:.0f} words/min (target 188)", 160 <= wpm <= 215, "re-record faster" if wpm < 160 else "re-record a little slower")
-line("pauses (median)", f"{med:.2f} s over {len(pauses)} pauses (target 0.36)", 0.15 <= med <= 0.6 or not pauses)
+target, low, high = (165, 150, 185) if retention else (188, 160, 215)
+line("pace", f"{wpm:.0f} words/min (target {target})", low <= wpm <= high, "re-record faster" if wpm < low else "re-record a little slower")
+if retention:
+    over = [g for g, _ in gaps if g > 0.35]
+    line("pauses over 0.35 s", f"{len(over)}", not over, "run tighten_pauses.py --retention")
+else:
+    line("pauses (median)", f"{med:.2f} s over {len(pauses)} pauses (target 0.36)", 0.15 <= med <= 0.6 or not pauses)
 line("long gaps (> 0.9 s)", f"{len(long)}: {long[:4]}", True)
 line("silence before first word", f"{start:.2f} s", start < 0.6, "trim the start of the file")
 line("speech level", f"{np.median(speech):.1f} dBFS median", np.median(speech) > -35, "recorded very quietly")

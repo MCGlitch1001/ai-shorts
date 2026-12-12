@@ -1,5 +1,5 @@
 """Checks a draft script against the measured shape of the sample scripts, and for wording copied from them.
-usage: python script_check.py <script.txt> [--family world|timetravel] [--samples <dir>] [--ngrams <file.json>]
+usage: python script_check.py <script.txt> [--family world|timetravel|retention] [--samples <dir>] [--ngrams <file.json>]
        python script_check.py --build-ngrams <samples dir> <out.json>      (studio owner only; makes the fingerprint file)
 
 The ranges are the min and max measured over the samples (see references/title-script-style.md).
@@ -40,12 +40,17 @@ text = norm(open(args[0], encoding="utf-8").read().strip())
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ngf = ngf or os.path.join(here, "lab", "samples_ngrams.json"); sdir = sdir or os.path.join(here, "lab", "samples")
 w = words_of(text); sents = sentences(text); lens = [len(words_of(s)) for s in sents]; low = text.lower()
+project = os.path.dirname(os.path.abspath(args[0]))
+if family is None and os.path.exists(os.path.join(project, "retention.json")): family = "retention"
 if family is None: family = "world" if low.startswith("in this world") else ("timetravel" if low.startswith("i ") else "world")
 
 RANGES = {   # (sample min, sample max) per family
+    "retention":  {},   # checked by retention.py instead
     "world":      {"words": (370, 435), "sentences": (49, 68), "median sentence": (5, 7), "longest sentence": (16, 25), "sentences of 4 words or fewer %": (22, 41), "sentences starting And %": (4, 13), "quoted lines": (0, 9)},
     "timetravel": {"words": (225, 246), "sentences": (21, 29), "median sentence": (8, 11), "longest sentence": (20, 20), "sentences of 4 words or fewer %": (14, 28), "sentences starting And %": (0, 7), "quoted lines": (2, 8)},
 }[family]
+if family == "retention":
+    text = norm(open(args[0], encoding="utf-8").read().strip())
 SLACK = {"words": 15, "sentences": 5, "median sentence": 0.5, "longest sentence": 3, "sentences of 4 words or fewer %": 5, "sentences starting And %": 4, "quoted lines": 2}
 first_words = [words_of(s)[0] for s in sents if words_of(s)]
 got = {"words": len(w), "sentences": len(sents), "median sentence": st.median(lens), "longest sentence": max(lens),
@@ -58,7 +63,7 @@ def row(name, value, ok, note=""):
 def where(i): return round(sum(lens[:i]) / len(w) * 100)
 
 print(f"script check ({family} family): {args[0]}")
-print(f"  length at 188 words/min: {len(w) / 188 * 60:.0f} s")
+print(f"  length at {165 if family == 'retention' else 188} words/min: {len(w) / (165 if family == 'retention' else 188) * 60:.0f} s")
 for k, (lo, hi) in RANGES.items():
     row(k, f"{got[k]}  (samples {lo} to {hi})", lo - SLACK[k] <= got[k] <= hi + SLACK[k])
 
@@ -84,6 +89,12 @@ if family == "world":
     print(f"  info  triple beats / sound words        {tri or '-'} / {snd or '-'}   (samples: 5 of 8 use one or both)")
     nick = re.search(r"nobody called me .{1,20} again|everyone calls me|calls? me|called me", low)
     print(f"  info  nickname                           {'yes' if nick else 'none (4 of 8 samples give the narrator a mocking nickname; 6 of 8 have them teased)'}")
+elif family == "retention":
+    import retention
+    cfg = retention.load_config(project)
+    for i in retention.check_script_text(text, cfg["comment_catalyst"], cfg["signature_gag"], cfg["wpm"]):
+        if i["level"] == "FAIL": row(i["code"], i["msg"], False, i["fix"])
+        else: print(f"  info  {i['code']}: {i['msg']}")
 else:
     row("opens with 'I' + past tense", sents[0][:60], low.startswith("i "))
     row("ends on an unfinished sentence", sents[-1][-40:], text.rstrip().endswith(("…", "...")), "the last sentence breaks off where the title would complete it")
@@ -111,4 +122,4 @@ row("five-word runs shared with a sample", f"{len(bad)}{(': ' + '; '.join(bad[:6
 USED = ["sens", "leo", "rex", "duke", "mia", "kai", "zara", "bubbles", "tank", "finch"]
 hit = [n for n in USED if re.search(rf"\b{n}\b", low)]
 row("names already used by the samples", hit or "none", not hit, "pick new names")
-print("RESULT:", "inside the sample ranges, nothing copied" if not issues else f"{len(issues)} to look at: " + ", ".join(issues))
+print("RESULT:", ("retention rules pass" if family == "retention" else "inside the sample ranges") + ", nothing copied" if not issues else f"{len(issues)} to look at: " + ", ".join(issues))

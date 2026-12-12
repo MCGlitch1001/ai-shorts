@@ -9,13 +9,16 @@ usage: python mix_audio.py <narration.wav> <words.json> <out.wav> [--music music
   A sound with "dur" is a background layer (rain, fire): the file is looped for that long, in step with the
   video's clock so it runs on unbroken across cuts. "gain" is in dB (0 = default level for its kind).
 Measured on the reference: bed about 6-8 dB under the voice, no detectable tempo, effectively mono, hard stop."""
-import argparse, json, subprocess, wave
+import argparse, json, os, subprocess, tempfile, wave
+from pathlib import Path
 import numpy as np, imageio_ffmpeg
+import bgm
 
 SR = 48000
 ap = argparse.ArgumentParser()
 ap.add_argument("narration"); ap.add_argument("words"); ap.add_argument("out")
 ap.add_argument("--music"); ap.add_argument("--sounds"); ap.add_argument("--bed-db", type=float, default=7.0); ap.add_argument("--sfx-dir", default="sfx")
+ap.add_argument("--retention", action="store_true", help="voice -14 LUFS, a lo-fi loop (or --music, or --music none) at -22 LUFS")
 a = ap.parse_args()
 
 def load(path):
@@ -25,7 +28,13 @@ def load(path):
 end = json.load(open(a.words, encoding="utf-8"))["speech_end"]
 n = int(end * SR)
 voice = load(a.narration)[:n]; voice = np.pad(voice, (0, n - len(voice)))
-if a.music:
+if a.retention and a.music == "none":
+    bed = np.zeros(n, np.float32)
+elif a.retention and not a.music:
+    loop = os.path.join("out", "bgm_lofi.wav")
+    if not os.path.exists(loop): bgm.generate_bgm(Path(loop))
+    bed = np.resize(load(loop), n)
+elif a.music:
     bed = np.resize(load(a.music), n)
 else:
     t = np.arange(n) / SR; bed = np.zeros(n, np.float32)
@@ -36,8 +45,23 @@ else:
             bed += env * (np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * 2 * f * t + 0.3) + 0.15 * np.sin(2 * np.pi * 3 * f * t))
     bed *= 1 + 0.05 * np.sin(2 * np.pi * 0.2 * t)
 rms = lambda x: float(np.sqrt((x[np.abs(x) > 1e-4] ** 2).mean() + 1e-12))
-voice *= 0.25 / rms(voice)                      # voice to about -12 dBFS RMS while speaking
-bed *= (0.25 / rms(bed)) * 10 ** (-a.bed_db / 20)
+def at_lufs(x, target):
+    """A flat gain to *target* LUFS, measured by ffmpeg."""
+    with tempfile.TemporaryDirectory() as tmp:
+        probe = os.path.join(tmp, "probe.wav")
+        peak = max(1.0, float(np.abs(x).max()) / 0.99)
+        with wave.open(probe, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x / peak * 32767).astype(np.int16).tobytes())
+        have = bgm.lufs(Path(probe), imageio_ffmpeg.get_ffmpeg_exe())
+    if have is None or have < -70: return x
+    return x * 10 ** ((target - have - 20 * np.log10(peak)) / 20)
+
+if a.retention:
+    voice = at_lufs(voice, -14.0).astype(np.float32)
+    if bed.any(): bed = at_lufs(bed, -22.0).astype(np.float32)
+else:
+    voice *= 0.25 / rms(voice)                      # voice to about -12 dBFS RMS while speaking
+    bed *= (0.25 / rms(bed)) * 10 ** (-a.bed_db / 20)
 bed[: int(0.05 * SR)] *= np.linspace(0, 1, int(0.05 * SR))   # no click at the start; the END is a hard stop on purpose
 
 def hit():
@@ -57,7 +81,6 @@ def whoosh():
 
 fx = np.zeros(n, np.float32); count = 0
 if a.sounds:
-    import os
     make = {"hit": hit, "whoosh": whoosh}; files = {}
     def clip(kind):
         if kind not in files:
@@ -79,8 +102,11 @@ if a.sounds:
         w = w[: n - i0]; fx[i0:i0 + len(w)] += w; count += 1
 fx = np.tanh(fx / 0.45) * 0.45                       # loud effects are squashed instead of pulling the whole mix down
 mix = voice + bed + fx
+if a.retention: mix = at_lufs(mix, -14.0).astype(np.float32)
 over = np.abs(mix) > 0.7                              # untouched below 0.7; only the rare peaks above it are rounded off, so the voice keeps its level
 mix[over] = np.sign(mix[over]) * (0.7 + 0.27 * np.tanh((np.abs(mix[over]) - 0.7) / 0.27))
 with wave.open(a.out, "wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
-print(f"wrote {a.out}: {n / SR:.2f} s, bed {a.bed_db} dB under the voice, {count} sounds, {'music file' if a.music else 'synthesised pad'}")
+level = "voice -14 LUFS, bed -22 LUFS" if a.retention else f"bed {a.bed_db} dB under the voice"
+source = "no music" if a.retention and a.music == "none" else "music file" if a.music else "lo-fi loop" if a.retention else "synthesised pad"
+print(f"wrote {a.out}: {n / SR:.2f} s, {level}, {count} sounds, {source}")

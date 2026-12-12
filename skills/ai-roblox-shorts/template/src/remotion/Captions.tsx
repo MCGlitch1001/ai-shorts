@@ -3,10 +3,28 @@
 //   baseline at y = 680 of 960 as measured by the analysis; 682 here after matching glyph boxes on two reference frames, centred, never wraps, hard switch on the word's first frame, never blank
 //   once speech has started, holds through pauses. All pixel values scale with the frame height.
 // Captions are drawn in the DOM above the 3D canvas, so they are never shaken or motion-blurred.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
+import { drawOverlays, drawRetentionCaption, type Overlay, type RCaption } from "../headless/retentionText";
+
 export type Caption = { w: string; f: number }; // text as displayed, first frame
+
+/** The retention format: pop-in captions at 63 % and overlays (src/headless/retentionText.ts). */
+export const RetentionLayer: React.FC<{ captions: RCaption[]; overlays?: Overlay[]; handle?: string; accent?: string }> = ({ captions, overlays, handle, accent }) => {
+  const frame = useCurrentFrame();
+  const { height, width } = useVideoConfig();
+  const ready = useCaptionFont();
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx || !ready) return;
+    ctx.clearRect(0, 0, width, height);
+    drawOverlays(ctx, overlays ?? [], frame, width, height);
+    drawRetentionCaption(ctx, captions, frame, width, height, handle, accent);
+  });
+  return <canvas ref={ref} width={width} height={height} style={{ position: "absolute", left: 0, top: 0 }} />;
+};
 
 const FONT = "CaptionFont";
 // Poppins metrics (units per em 1000): ascender 1050, x-height 548

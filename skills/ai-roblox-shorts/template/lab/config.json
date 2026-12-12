@@ -1,4 +1,16 @@
 {
  "target_video": "",
- "self_improve": true
+ "self_improve": true,
+ "retention": {
+  "archetype": "exploit_compact",
+  "comment_catalyst": "understated_claim",
+  "handle": "",
+  "accent": "#FFDE28",
+  "wpm": 165,
+  "signature_gag": {
+   "enabled": false,
+   "name": "",
+   "banned_words": []
+  }
+ }
 }
