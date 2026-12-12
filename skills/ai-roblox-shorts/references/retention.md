@@ -48,8 +48,9 @@ The linter never invents anything: rewrite whatever still says FAIL.
 
 ## Stage 3: voice
 Calm and authoritative, 165 words a minute, tight gaps (0.18 s inside a sentence, 0.30 s after one).
+`tighten_pauses.py --retention` does both: it cuts the gaps, then brings the pace to 165 (`--wpm` changes it).
 ```
-.venv/bin/python scripts/tts.py speak projects/<name>/script.txt projects/<name>/audio/narration.wav --wpm 165
+.venv/bin/python scripts/tts.py speak projects/<name>/script.txt projects/<name>/audio/narration.wav --retention
 .venv/bin/python scripts/align.py projects/<name>/audio/narration.wav projects/<name>/script.txt projects/<name>/words.json
 .venv/bin/python scripts/tighten_pauses.py projects/<name>/audio/narration.wav projects/<name>/words.json projects/<name>/audio/tight.wav --retention
 .venv/bin/python scripts/align.py projects/<name>/audio/tight.wav projects/<name>/script.txt projects/<name>/words.json

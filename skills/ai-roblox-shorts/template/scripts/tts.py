@@ -70,22 +70,6 @@ def to_48k_mono(src: Path, dst: Path) -> None:
     )
 
 
-def pace(wav: Path, words: int, wpm: float, tmp: Path) -> None:
-    """Change the speed (not the pitch) toward *wpm*, by 15 % at most."""
-    import wave
-
-    with wave.open(str(wav), "rb") as w:
-        seconds = w.getnframes() / w.getframerate()
-    now = words / seconds * 60
-    factor = max(0.85, min(1.15, wpm / now))
-    if abs(factor - 1) < 0.02:
-        return
-    out = tmp / "paced.wav"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-af", f"atempo={factor:.4f}", str(out)], check=True)
-    shutil.copy(out, wav)
-    print(f"paced: {now:.0f} -> {now * factor:.0f} words/min")
-
-
 def synth_edge(text: str, voice: str, out_raw: Path) -> None:
     try:
         import edge_tts  # type: ignore
@@ -161,7 +145,8 @@ def main() -> int:
     sp.add_argument("--model")
     sp.add_argument("--api-key")
     sp.add_argument("--base-url")
-    sp.add_argument("--wpm", type=float, help="retention format: nudge the speed toward this pace (165), calm voice")
+    sp.add_argument("--retention", action="store_true", help="retention format: the calm default voice "
+                                                              "(tighten_pauses.py --retention sets the pace)")
 
     cf = sub.add_parser("config", help="Save default TTS settings")
     cf.add_argument("--provider", choices=PROVIDERS)
@@ -197,7 +182,7 @@ def main() -> int:
     api_key = args.api_key or cfg.get("api_key") or ""
     base_url = args.base_url or cfg.get("base_url") or ""
 
-    if args.wpm and provider == "edge" and not args.voice:
+    if args.retention and provider == "edge" and not args.voice:
         voice = "en-US-ChristopherNeural"           # calm and flat
     src_path = Path(args.script)
     out_path = Path(args.out)
@@ -226,8 +211,6 @@ def main() -> int:
                 f"Provider '{provider}' requires offline model setup; use edge, elevenlabs, openai, custom, qwen3, or file."
             )
         to_48k_mono(raw, out_path)
-        if args.wpm:
-            pace(out_path, len(text.split()), args.wpm, Path(tmp))
 
     print(f"TTS ({provider}) -> {out_path}")
     return 0

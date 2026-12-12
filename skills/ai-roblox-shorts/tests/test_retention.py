@@ -186,10 +186,18 @@ class AudioTest(unittest.TestCase):
             return w.getnframes() / w.getframerate()
 
     def test_pauses_are_capped(self):
-        self.run_script(SCRIPTS / "tighten_pauses.py", "voice.wav", "words.json", "tight.wav", "--retention")
+        self.run_script(SCRIPTS / "tighten_pauses.py", "voice.wav", "words.json", "tight.wav", "--retention", "--wpm", "0")
         inside, after = 32, 8                                    # gaps after word 0..38, plus the trailing one
         expected = self.speech + inside * 0.18 + (after - 1) * 0.30 + 0.8
         self.assertAlmostEqual(self.seconds("tight.wav"), expected, delta=0.6)
+
+    def test_pace_is_set_after_the_pauses_are_cut(self):
+        out = self.run_script(SCRIPTS / "tighten_pauses.py", "voice.wav", "words.json", "tight.wav", "--retention",
+                              "--wpm", "110")                    # about 100 once the gaps are cut
+        self.assertIn("paced:", out)
+        seconds = self.seconds("tight.wav") - 0.7                # the trailing gap is not speech
+        # each capped pause comes out a few hundredths long on these tones, so the pace lands just under
+        self.assertTrue(103 <= 40 / seconds * 60 <= 113, (40 / seconds * 60, out))
 
     def test_mix_is_at_minus_14_lufs(self):
         import bgm

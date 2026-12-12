@@ -26,7 +26,7 @@ def line(name, value, ok, note=""):
     print(f"  {'ok  ' if ok else 'WARN'} {name:26s} {value}{('   ' + note) if note and not ok else ''}")
     if not ok: issues.append(name)
 print(f"voice-over: {len(words)} words, speech {start:.2f} to {end:.2f} s ({dur:.1f} s)")
-target, low, high = (165, 150, 185) if retention else (188, 160, 215)
+target, low, high = (165, 155, 175) if retention else (188, 160, 215)
 line("pace", f"{wpm:.0f} words/min (target {target})", low <= wpm <= high, "re-record faster" if wpm < low else "re-record a little slower")
 if retention:
     over = [g for g, _ in gaps if g > 0.35]
