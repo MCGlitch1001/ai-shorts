@@ -212,7 +212,7 @@ def find_project(arg: Optional[str]) -> Project:
 
 
 def default_parent() -> Path:
-    """Where `new` puts projects: configured projects_dir, <cwd>/aimc-shorts, or ~/aimc-shorts."""
+    """Where `new` puts projects: configured projects_dir, <cwd>/mc-pipeline, or ~/mc-pipeline."""
     cfg_dir = load_skill_config().get("projects_dir")
     if isinstance(cfg_dir, str) and cfg_dir.strip():
         return Path(cfg_dir).expanduser().resolve()
@@ -220,15 +220,15 @@ def default_parent() -> Path:
     try:
         cwd.relative_to(ROOT)
     except ValueError:
-        return cwd if cwd.name == "aimc-shorts" else cwd / "aimc-shorts"
+        return cwd if cwd.name == "mc-pipeline" else cwd / "mc-pipeline"
     parent = ROOT.parent
     if parent.name == "skills":
         grandparent = parent.parent
-        # If installed in <project>/skills/ai-mc-shorts, use <project>/aimc-shorts
+        # If installed in <project>/skills/ai-mc-shorts, use <project>/mc-pipeline
         if grandparent != Path.home() and grandparent.name not in {".claude", ".codex", ".gemini", ".cursor", "antigravity", "opencode", "windsurf"}:
-            return grandparent / "aimc-shorts"
-        return Path.home() / "aimc-shorts"
-    return parent / "aimc-shorts"
+            return grandparent / "mc-pipeline"
+        return Path.home() / "mc-pipeline"
+    return parent / "mc-pipeline"
 
 
 # ------------------------------------------------------------------ new

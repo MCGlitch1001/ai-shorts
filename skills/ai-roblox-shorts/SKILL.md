@@ -11,17 +11,17 @@ Make **original** stories, characters and worlds in this style. Never re-create 
 
 ## Setup, dependencies & basic config
 
-- **Required dependencies:** `Node.js 18+` & `npm`, `Python 3.9+`, and `ffmpeg`. Check what is installed on the user's machine; if any are missing, install them before setting up the studio. Inside `roblox-shorts/`, run `npm install` and create `.venv` (`python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt` on macOS/Linux or `.venv/Scripts/python` on Windows).
+- **Required dependencies:** `Node.js 18+` & `npm`, `Python 3.9+`, and `ffmpeg`. Check what is installed on the user's machine; if any are missing, install them before setting up the studio. Inside `roblox-pipeline/`, run `npm install` and create `.venv` (`python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt` on macOS/Linux or `.venv/Scripts/python` on Windows).
 - **Basic config (ask on first setup):**
   1. **Voice / TTS:** user's own recording (`file`, default for final polish) OR AI voice via `scripts/tts.py`: `edge` (free), `elevenlabs` (API key + voice ID), `openai` (API key / compatible URL), `qwen3`, `custom` (API key + base URL + model/voice).
   2. **Renderer mode:** GPU (`--gl=angle`, default) or headless CPU (`--gl=swiftshader`), plus optional path to a target reference video for QA scoring.
 
-## The studio (`roblox-shorts/`)
+## The studio (`roblox-pipeline/`)
 One persistent working folder holds the engine, every video's project, queues, helper scripts, renders, and lessons learned — keep all scratch work inside it rather than cluttering the user's repository root or the skill folder. Find it before anything else:
-- If the user has a studio (a folder with `lab/lessons.md` and `projects/`, e.g. `roblox-shorts/`), use it. **Never copy the template over an existing studio**: it holds tuned presets and lessons.
-- If not, create one: copy `<skill_dir>/template/` to `roblox-shorts/` in the user's working directory (or another folder the user names), then run the setup in `references/troubleshooting.md` ("First-time setup").
+- If the user has a studio (a folder with `lab/lessons.md` and `projects/`, e.g. `roblox-pipeline/`), use it. **Never copy the template over an existing studio**: it holds tuned presets and lessons.
+- If not, create one: copy `<skill_dir>/template/` to `roblox-pipeline/` in the user's working directory (or another folder the user names), then run the setup in `references/troubleshooting.md` ("First-time setup").
 
-> **Cross-platform Python:** On macOS/Linux use `.venv/bin/python` (on Windows `.venv/Scripts/python`). Run all studio commands from inside `roblox-shorts/`.
+> **Cross-platform Python:** On macOS/Linux use `.venv/bin/python` (on Windows `.venv/Scripts/python`). Run all studio commands from inside `roblox-pipeline/`.
 
 At the start of every session in the studio, read `lab/lessons.md`. It overrides the defaults in this skill where they differ.
 

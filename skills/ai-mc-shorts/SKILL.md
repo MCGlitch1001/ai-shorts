@@ -21,9 +21,9 @@ Two formats:
   1. **Voice / TTS provider:** `edge` (free, default), `elevenlabs` (API key + voice ID), `openai` (API key / compatible URL), `qwen3`, `kokoro` / `piper` (offline), `custom` (API key + base URL + model/voice), or `file` (user's own recording).
   2. **Filming mode:** `--headless` (recommended on Linux/SSH/background) or desktop window (`--no-headless`), and `--no-shaders` if running without a GPU.
 
-## Working folder (`aimc-shorts/`)
+## Working folder (`mc-pipeline/`)
 
-Keep all video projects, queues, helper scripts, renders, and scratch work inside a dedicated `aimc-shorts/` folder in the user's main working directory — never clutter the skill folder or the user's repository root with project/scratch files. `mcs.py new <topic-name>` creates `aimc-shorts/<topic-name>/` automatically when run from the working directory (or pass `--dir <path>/aimc-shorts`).
+Keep all video projects, queues, helper scripts, renders, and scratch work inside a dedicated `mc-pipeline/` folder in the user's main working directory — never clutter the skill folder or the user's repository root with project/scratch files. `mcs.py new <topic-name>` creates `mc-pipeline/<topic-name>/` automatically when run from the working directory (or pass `--dir <path>/mc-pipeline`).
 
 ## The loop (follow it exactly)
 

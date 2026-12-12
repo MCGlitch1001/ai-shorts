@@ -31,7 +31,7 @@ Install ai-mc-shorts from https://github.com/MCGlitch1001/ai-shorts.git into ./s
 ```text
 Install ai-roblox-shorts from https://github.com/MCGlitch1001/ai-shorts.git into ./skills/ai-roblox-shorts in this folder (clone in a temp dir so there are no git conflicts, and delete the temp clone so only ./skills/ai-roblox-shorts/ remains). Then check its SKILL.md for required dependencies and ask me for basic config.
 ```
-<sub>Safe inside existing Git repos — leaves only `./skills/<skill-name>/`, installs dependencies, and keeps all scratch/project work in `aimc-shorts/` or `roblox-shorts/`.</sub>
+<sub>Safe inside existing Git repos — leaves only `./skills/<skill-name>/`, installs dependencies, and keeps all scratch/project work in `mc-pipeline/` or `roblox-pipeline/`.</sub>
 
 ---
 
@@ -39,8 +39,8 @@ Install ai-roblox-shorts from https://github.com/MCGlitch1001/ai-shorts.git into
 
 | Skill | What it builds | Scratch / Studio Folder |
 |---|---|---|
-| **`ai-mc-shorts`** | Minecraft Shorts (9:16) & wide (16:9) videos with a real offline/headless Minecraft scene engine, captions & QA | `aimc-shorts/` |
-| **`ai-roblox-shorts`** | Narrated blocky-3D story shorts rendered in code (Three.js + Remotion) with storyboards, SFX & QA | `roblox-shorts/` |
+| **`ai-mc-shorts`** | Minecraft Shorts (9:16) & wide (16:9) videos with a real offline/headless Minecraft scene engine, captions & QA | `mc-pipeline/` |
+| **`ai-roblox-shorts`** | Narrated blocky-3D story shorts rendered in code (Three.js + Remotion) with storyboards, SFX & QA | `roblox-pipeline/` |
 
 ### Unified Voice Options (Both Skills)
 - **Free:** `edge` (Microsoft Edge neural TTS)
