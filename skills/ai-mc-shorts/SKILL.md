@@ -14,6 +14,13 @@ Two formats:
 - **wide**: 1920x1080 (16:9), 3-15 min, for normal long-form YouTube. Use it only when the user asks for a long,
   wide, horizontal or "normal YouTube" video. Then also read `references/wide.md`.
 
+## Setup, dependencies & basic config
+
+- **Required dependencies:** `Python 3.9+`, `ffmpeg` / `ffprobe`, and `Java 21` (plus `xvfb-run` on headless Linux). Check with `python3 <skill_dir>/mcs.py doctor` — if anything is missing, install it (or run `mcs.py setup`, which provisions Java 21, Python venv, and the offline Minecraft sandbox automatically).
+- **Basic config (ask on first setup):**
+  1. **Voice / TTS provider:** `edge` (free, default), `elevenlabs` (API key + voice ID), `openai` (API key / compatible URL), `qwen3`, `kokoro` / `piper` (offline), `custom` (API key + base URL + model/voice), or `file` (user's own recording).
+  2. **Filming mode:** `--headless` (recommended on Linux/SSH/background) or desktop window (`--no-headless`), and `--no-shaders` if running without a GPU.
+
 ## Working folder (`aimc-shorts/`)
 
 Keep all video projects, queues, helper scripts, renders, and scratch work inside a dedicated `aimc-shorts/` folder in the user's main working directory — never clutter the skill folder or the user's repository root with project/scratch files. `mcs.py new <topic-name>` creates `aimc-shorts/<topic-name>/` automatically when run from the working directory (or pass `--dir <path>/aimc-shorts`).

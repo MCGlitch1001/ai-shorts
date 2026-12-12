@@ -9,6 +9,13 @@ Makes a portrait story short in a specific, measured style: rigid block characte
 
 Make **original** stories, characters and worlds in this style. Never re-create the target video's or the samples' story, characters or designs.
 
+## Setup, dependencies & basic config
+
+- **Required dependencies:** `Node.js 18+` & `npm`, `Python 3.9+`, and `ffmpeg`. Check what is installed on the user's machine; if any are missing, install them before setting up the studio. Inside `roblox-shorts/`, run `npm install` and create `.venv` (`python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt` on macOS/Linux or `.venv/Scripts/python` on Windows).
+- **Basic config (ask on first setup):**
+  1. **Voice / TTS:** user's own recording (`file`, default for final polish) OR AI voice via `scripts/tts.py`: `edge` (free), `elevenlabs` (API key + voice ID), `openai` (API key / compatible URL), `qwen3`, `custom` (API key + base URL + model/voice).
+  2. **Renderer mode:** GPU (`--gl=angle`, default) or headless CPU (`--gl=swiftshader`), plus optional path to a target reference video for QA scoring.
+
 ## The studio (`roblox-shorts/`)
 One persistent working folder holds the engine, every video's project, queues, helper scripts, renders, and lessons learned — keep all scratch work inside it rather than cluttering the user's repository root or the skill folder. Find it before anything else:
 - If the user has a studio (a folder with `lab/lessons.md` and `projects/`, e.g. `roblox-shorts/`), use it. **Never copy the template over an existing studio**: it holds tuned presets and lessons.
@@ -40,12 +47,16 @@ Read `references/title-script-style.md` (the analysis of the user's 10 sample vi
 Create the project by copying `projects/example/`. Plan the 12 story parts and every plant and pay-off, then write the script to the sample length (world story 370 to 435 words, about 2 minutes, unless the user asks for another length) into `projects/<name>/script.txt`. Run `.venv/bin/python scripts/script_check.py projects/<name>/script.txt` and fix every `CHECK` line: it compares the draft with the samples' numbers and structure and fails on any five-word run copied from them. Show the script, the checker's table and one line on what makes the story new.
 
 ### 3. Voice-over ✋
-Ask the user to record the approved script and give you the file. Save it as `projects/<name>/audio/narration.wav`, then:
+Ask the user to either provide a recorded voice-over (`projects/<name>/audio/narration.wav`) or generate one using the unified TTS helper (`edge`, `elevenlabs`, `openai`, `qwen3`, `custom`, or `file`):
+```
+.venv/bin/python scripts/tts.py speak projects/<name>/script.txt projects/<name>/audio/narration.wav --provider <provider>
+```
+Then align and check the recording:
 ```
 .venv/bin/python scripts/align.py projects/<name>/audio/narration.wav projects/<name>/script.txt projects/<name>/words.json
 .venv/bin/python scripts/voice_check.py projects/<name>/audio/narration.wav projects/<name>/words.json
 ```
-Report the result in plain words: pace against the 188 words per minute target, pauses, any words the aligner could not hear, clipping or noise. The user decides whether to re-record. Never substitute a synthetic voice unless the user asks for a test.
+Report the result in plain words: pace against the 188 words per minute target, pauses, any words the aligner could not hear, clipping or noise. The user decides whether to re-record or tweak the voice.
 
 - **Pauses too long** (median well over 0.36 s) is the usual fault of generated voices. Offer to shorten them: keep the original, run `scripts/tighten_pauses.py <in.wav> words.json <out.wav>` (it removes only silence), run `align.py` and `voice_check.py` again, and send the new file for the user to hear before approval.
 - **If the user asks for a voice description** to design a similar voice in a text-to-speech service, read `references/voice.md`. Do not generate the voice yourself unless asked; it costs the user credits.
