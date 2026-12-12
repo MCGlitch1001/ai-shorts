@@ -1,0 +1,12 @@
+# Temporary files & generated outputs
+temp/
+*.tmp
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
