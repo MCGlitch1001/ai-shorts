@@ -1,7 +1,15 @@
+# Local repo agent instructions (not distributed)
+AGENTS.md
+
 # Temporary files & generated outputs
 temp/
+aimc-shorts/
+roblox-shorts/
 *.tmp
 *.log
+
+# Skill runtime / machine-specific config
+skills/ai-mc-shorts/config.json
 
 # OS files
 .DS_Store

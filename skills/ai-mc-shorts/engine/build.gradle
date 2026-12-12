@@ -1,0 +1,49 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base { archivesName = 'scene-engine' }
+
+repositories {}
+
+loom {
+	runs {
+		client {
+			runDir = 'run'
+			// the offline player's default skin depends on the name: scene.py picks one with the right arm model (wide/slim)
+			programArgs '--username', (project.findProperty('username') ?: 'Actor')
+			vmArg '-Xmx4G'
+			// marks this project's game process, so tools/scene.py can find and stop it
+			vmArg "-Dscene.home=${projectDir.absolutePath}"
+			// ./gradlew runClient -Pplan=plans/clip02.json [-Pmode=record|export] [-Pout=out/clip02]
+			if (project.hasProperty('plan')) vmArg "-Dscene.plan=${file(project.property('plan')).absolutePath}"
+			if (project.hasProperty('mode')) vmArg "-Dscene.mode=${project.property('mode')}"
+			if (project.hasProperty('out')) vmArg "-Dscene.out=${file(project.property('out')).absolutePath}"
+			if (project.hasProperty('replay')) vmArg "-Dscene.replay=${file(project.property('replay')).absolutePath}"
+			programArgs '--width', '1280', '--height', '720'
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Flashback does the recording. It is called, never bundled: put Flashback-*.jar in run/mods yourself.
+	compileOnly fileTree(dir: "run/mods", include: "Flashback-*.jar")
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	filesMatching("fabric.mod.json") { expand "version": version }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar { from("LICENSE") }

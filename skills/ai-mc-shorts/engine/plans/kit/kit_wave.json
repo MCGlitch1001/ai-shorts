@@ -1,0 +1,182 @@
+{
+ "name": "kit_wave",
+ "length": 110,
+ "player": {
+  "pos": [
+   30,
+   0,
+   -30
+  ],
+  "face": [
+   0,
+   0,
+   0
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false",
+  "fill ~-12 ~-1 ~6 ~12 ~-1 ~40 sand"
+ ],
+ "visuals": [
+  {
+   "type": "wave",
+   "id": "w",
+   "at": [
+    0,
+    0,
+    30
+   ],
+   "dir": [
+    0,
+    0,
+    -1
+   ],
+   "width": 21,
+   "height": 9,
+   "t": 5,
+   "ticks": 60,
+   "distance": 24,
+   "curl": 50,
+   "crash": 66,
+   "debris": {
+    "blocks": [
+     "oak_log",
+     "oak_planks",
+     "spruce_log"
+    ],
+    "n": 9
+   }
+  },
+  {
+   "type": "rig",
+   "id": "logwall",
+   "at": [
+    -6,
+    0,
+    0
+   ],
+   "t": 64,
+   "fill": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      12,
+      3,
+      0
+     ],
+     "oak_planks"
+    ],
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      3,
+      0
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      3,
+      0
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      8,
+      0,
+      0
+     ],
+     [
+      8,
+      3,
+      0
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      12,
+      0,
+      0
+     ],
+     [
+      12,
+      3,
+      0
+     ],
+     "oak_log"
+    ]
+   ],
+   "moves": [
+    {
+     "type": "scatter",
+     "part": "all",
+     "from": [
+      6.5,
+      1.0,
+      3
+     ],
+     "power": 0.7,
+     "up": 0.35,
+     "spin": 22,
+     "floor": 0,
+     "seed": 5,
+     "vanish": 25,
+     "t": 66,
+     "ticks": 1
+    }
+   ]
+  }
+ ],
+ "cameras": [
+  {
+   "name": "front",
+   "pos": [
+    5,
+    2.6,
+    -11
+   ],
+   "look": [
+    0,
+    4.5,
+    14
+   ],
+   "fov": 62
+  },
+  {
+   "name": "side",
+   "pos": [
+    -22,
+    6,
+    6
+   ],
+   "look": [
+    0,
+    4,
+    8
+   ],
+   "fov": 55
+  }
+ ],
+ "export": {
+  "width": 720,
+  "height": 1280,
+  "fps": 30
+ }
+}

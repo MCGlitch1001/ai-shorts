@@ -1,0 +1,132 @@
+{
+ "name": "sc_showcase",
+ "length": 140,
+ "stage": {
+  "type": "natural",
+  "seed": "showcase"
+ },
+ "player": {
+  "pos": [
+   0,
+   0,
+   -18
+  ],
+  "face": [
+   0,
+   1,
+   0
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false",
+  "fill ~-3 ~-1 ~-7 ~3 ~-1 ~2 polished_deepslate",
+  "fill ~ ~-1 ~-7 ~ ~-1 ~-1 red_wool",
+  "setblock ~-2 ~ ~-6 polished_blackstone_wall",
+  "setblock ~-2 ~1 ~-6 lantern",
+  "setblock ~2 ~ ~-6 polished_blackstone_wall",
+  "setblock ~2 ~1 ~-6 lantern",
+  "setblock ~-2 ~ ~-3 polished_blackstone_wall",
+  "setblock ~-2 ~1 ~-3 lantern",
+  "setblock ~2 ~ ~-3 polished_blackstone_wall",
+  "setblock ~2 ~1 ~-3 lantern",
+  "setblock ~1 ~1 ~-1 light[level=15]",
+  "setblock ~-1 ~2 ~-1 light[level=12]"
+ ],
+ "visuals": [
+  {
+   "type": "showcase",
+   "id": "sh",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "item": "netherite_sword",
+   "glint": true,
+   "t": 6,
+   "ticks": 134,
+   "size": 1.0
+  }
+ ],
+ "events": [
+  {
+   "t": 6,
+   "cmd": "playsound minecraft:block.beacon.activate block @a ~ ~1 ~-3 4 1.2"
+  },
+  {
+   "t": 14,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 0.9"
+  },
+  {
+   "t": 27,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 1.2"
+  },
+  {
+   "t": 40,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 1.0"
+  },
+  {
+   "t": 53,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 1.35"
+  },
+  {
+   "t": 66,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 1.1"
+  },
+  {
+   "t": 79,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 0.9"
+  },
+  {
+   "t": 92,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 1.2"
+  },
+  {
+   "t": 105,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 1.0"
+  },
+  {
+   "t": 118,
+   "cmd": "playsound minecraft:block.amethyst_block.chime block @a ~ ~1.5 ~-3 4 1.35"
+  }
+ ],
+ "cameras": [
+  {
+   "name": "dolly",
+   "keys": [
+    {
+     "t": 0,
+     "pos": [
+      0,
+      1.3,
+      -7.5
+     ],
+     "look": [
+      0,
+      1.6,
+      0
+     ],
+     "fov": 58
+    },
+    {
+     "t": 140,
+     "pos": [
+      0.5,
+      1.8,
+      -1.7
+     ],
+     "look": [
+      0,
+      1.65,
+      0
+     ],
+     "fov": 58
+    }
+   ]
+  }
+ ],
+ "export": {
+  "shaders": true,
+  "timeOfDay": 12600
+ }
+}

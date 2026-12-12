@@ -1,0 +1,100 @@
+{
+ "name": "fx_test",
+ "length": 120,
+ "player": {
+  "pos": [
+   -3,
+   0,
+   -6
+  ],
+  "face": [
+   0,
+   1,
+   0
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false"
+ ],
+ "visuals": [
+  {
+   "type": "block_grid",
+   "id": "bg",
+   "at": [
+    0,
+    0,
+    6
+   ],
+   "side": 13,
+   "t": 4,
+   "spin": 1.2,
+   "until": 120
+  },
+  {
+   "type": "tooltip",
+   "id": "tt",
+   "at": [
+    0,
+    2.2,
+    -2.5
+   ],
+   "t": 10,
+   "title": "Diamond Pickaxe",
+   "title_color": "aqua",
+   "lines": [
+    [
+     "Unbreaking III",
+     "gray"
+    ],
+    [
+     "Efficiency V",
+     "gray"
+    ]
+   ],
+   "durability": [
+    1561,
+    1561
+   ],
+   "drain": {
+    "t": 40,
+    "to": 120,
+    "ticks": 50
+   },
+   "size": 0.32
+  }
+ ],
+ "props": [
+  {
+   "id": "pick",
+   "item": "diamond_pickaxe",
+   "glint": true,
+   "at": [
+    -1.6,
+    1.6,
+    -2.5
+   ],
+   "size": 1.2,
+   "in": {
+    "t": 10,
+    "anim": "pop"
+   },
+   "idle": "bob"
+  }
+ ],
+ "cameras": [
+  {
+   "name": "front",
+   "pos": [
+    0,
+    3.0,
+    -7.5
+   ],
+   "look": [
+    0,
+    1.6,
+    2
+   ],
+   "fov": 70
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{"name": "g3_reveal", "length": 200, "player": {"pos": [-9, 0, -4], "face": [0, 1, 0]},
+ "setup": ["gamerule mob_griefing false",
+  "fill ~-3 ~ ~-3 ~3 ~5 ~3 stone", "setblock ~-1 ~1 ~0 diamond_ore", "setblock ~0 ~1 ~0 diamond_ore", "setblock ~1 ~2 ~1 diamond_ore",
+  "setblock ~2 ~3 ~-1 iron_ore", "setblock ~-2 ~4 ~2 gold_ore", "setblock ~0 ~4 ~-2 iron_ore", "setblock ~-2 ~2 ~-2 coal_ore"],
+ "visuals": [
+  {"type": "xray", "id": "xr", "from": [-3, 0, -3], "to": [3, 5, 3], "t": 20, "every": 6},
+  {"type": "void_stage", "id": "vs", "at": [10, 0, 0], "size": 7, "height": 6, "open_side": true},
+  {"type": "mystery", "id": "my", "at": [10, 1.5, 0], "t": 10, "ticks": 190},
+  {"type": "crane", "id": "cr", "at": [-7, 0, 4], "block": "obsidian", "from_height": 9, "to_height": 2, "t": 60, "ticks": 50, "release": true},
+  {"type": "showcase", "id": "sh", "at": [5, 0, 7], "item": "diamond_sword", "glint": true, "t": 40}
+ ],
+ "rules": {"freezeFluids": true},
+ "cameras": [{"name": "xray", "from": 0, "to": 100, "pos": [0.5, 7, -10], "look": [0.5, 2.5, 0.5], "fov": 60},
+             {"name": "void", "from": 0, "to": 200, "pos": [10.5, 2.6, -5.5], "look": [10.5, 2.2, 0.5], "fov": 55},
+             {"name": "crane", "from": 55, "to": 140, "pos": [-6.5, 3, -4], "look": [-6.5, 3, 4.5], "fov": 70},
+             {"name": "case", "from": 40, "to": 160, "pos": [5.5, 2, 3.5], "look": [5.5, 1.7, 7.5], "fov": 50}]}

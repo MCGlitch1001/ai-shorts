@@ -1,0 +1,12 @@
+{
+  "name": "vis_b", "length": 170,
+  "player": {"pos": [-5, 0, -3], "face": [0, 3, 0]},
+  "setup": ["gamerule mob_griefing false"],
+  "visuals": [
+    {"type": "balance", "id": "sc", "at": [0, 0, 0], "t": 0, "until": 170,
+     "left": [{"item": "copper_ingot", "n": 4, "t": 20, "every": 3, "rot": [-90, 0, 0], "size": 0.8}],
+     "right": [{"item": "iron_block", "n": 9, "t": 70, "every": 2, "size": 0.55}],
+     "tilt": [{"t": 26, "angle": -6}, {"t": 88, "angle": 22, "ticks": 16}]}
+  ],
+  "cameras": [{"name": "front", "pos": [0, 4.2, -12], "look": [0, 3.4, 0], "fov": 60}]
+}

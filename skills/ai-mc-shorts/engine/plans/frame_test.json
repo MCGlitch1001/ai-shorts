@@ -1,0 +1,24 @@
+{
+  "name": "frame_test",
+  "length": 170,
+  "stage": {"type": "natural", "seed": "scene"},
+  "player": {"pos": [0, 0, -4], "face": [0, 0, 4]},
+  "setup": [
+    "gamerule mob_griefing false",
+    "summon creeper ~ ~ ~4 {PersistenceRequired:1b,Rotation:[180f,0f]}"
+  ],
+  "actions": [
+    {"t": 10, "do": "walk", "to": [0, 0, -0.5], "within": 0.2, "id": "step_in"},
+    {"after": "creeper.swell_start", "delay": 1, "do": "sprint", "to": [3, 0, -12], "id": "escape"},
+    {"after": "escape.arrived", "delay": 2, "do": "look", "entity": "creeper", "speed": 6}
+  ],
+  "watch": ["creeper"],
+  "cameras": [
+    {"name": "hook",    "from": 0,  "to": 60,  "frame": {"subjects": ["player", "creeper"], "size": "wide", "angle": [35, 60], "height": [25, 14]}},
+    {"name": "face",    "from": 0,  "to": 50,  "frame": {"subjects": ["player"], "size": "close", "angle": [-20, 10], "height": 5}},
+    {"name": "side",    "from": 10, "to": 90,  "frame": {"subjects": ["player", "creeper"], "size": "medium", "angle": 90, "height": 8}},
+    {"name": "creeper", "from": 0,  "to": 60,  "fov": 50, "frame": {"subjects": ["creeper"], "size": "close", "angle": 160, "height": 6}},
+    {"name": "orbit",   "from": 60, "to": 170, "frame": {"subjects": ["player"], "size": "medium", "angle": [-70, 70], "height": 12}},
+    {"name": "crane",   "from": 40, "to": 170, "frame": {"subjects": ["player", "creeper"], "size": "wide", "angle": 200, "height": [45, 10]}}
+  ]
+}

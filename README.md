@@ -1,43 +1,53 @@
 # AI Shorts
 
-An open-source (FOSS) collection of AI agent skills for creating AI-generated short-form videos.
+An open-source (FOSS) collection of AI agent skills for creating AI-generated short-form videos. Works with any AI coding agent (Antigravity, Claude Code, Codex, Gemini CLI, OpenCode, Cursor, Windsurf, etc.) on **Linux, macOS, and Windows**.
 
 ## Included Skills
 
-- **`ai-mc-shorts`** — Minecraft AI shorts *(work in progress)*
-- **`ai-roblox-shorts`** — Roblox AI shorts
+- **`ai-mc-shorts`** — End-to-end Minecraft Shorts (9:16) & wide (16:9) video maker with a real offline/headless Minecraft scene engine, TTS with word timings, and automated QA. Stores all project & scratch work in `aimc-shorts/`.
+- **`ai-roblox-shorts`** — Full production pipeline for narrated, captioned blocky-3D story shorts rendered in code (Three.js + Remotion) with automated QA and self-improving studio lessons. Stores all studio & scratch work in `roblox-shorts/`.
 
-## Quick Start (Linux / macOS / Windows)
+---
 
-Clone the repository and run the interactive installer:
+## Install (Copy & Paste to Your AI Agent)
 
-```bash
-git clone https://github.com/MCGlitch1001/ai-shorts.git
-cd ai-shorts
-python3 install.py
+No manual setup scripts needed — paste one of the prompts below into your AI agent and it will handle the installation, OS/device detection, and dependency setup automatically.
+
+### 1. Global Install (Use from anywhere)
+
+Paste this prompt into your AI agent to install the skills globally for any agent(s) you use:
+
+```text
+Install the skills from https://github.com/MCGlitch1001/ai-shorts.git globally.
+First ask me which AI agent(s) I want to install for (suggest popular options like Antigravity ~/.gemini/antigravity/skills, Claude Code ~/.claude/skills, Codex ~/.codex/skills, Gemini CLI ~/.gemini/skills, OpenCode ~/.config/opencode/skills, Cursor ~/.cursor/skills, Windsurf ~/.codeium/windsurf/skills, or a custom path — if I give a parent folder, place them inside its skills/ subfolder).
+Clone the repo into a temporary system directory (never inside my current folder), copy both ai-mc-shorts and ai-roblox-shorts into the selected agent skills/ folder(s), detect my OS/device and set up any required dependencies cleanly, then delete the temporary clone so no extra files remain.
 ```
 
-> **Windows:** If `python3` is not found, use `python install.py`.
+---
 
-## Install Modes
+### 2. Folder-Specific Install (Current project folder only)
 
-When you run `install.py`, you can choose between two modes:
+Open your AI agent **inside the folder where you want the skill(s)** and paste one of the 3 prompts below. It will install cleanly even inside an existing Git repository, leaving **only** `./skills/<skill-name>/` behind:
 
-1. **Folder Install**
-   - Installs the skills into a project folder (`skills/` or `.skills/`) so any AI agent running inside that directory can use them.
-   - Automatically detects whether you pasted a direct `skills`/`.skills` path or a parent project folder.
+#### Both (`ai-mc-shorts` + `ai-roblox-shorts`)
+```text
+Install both ai-mc-shorts and ai-roblox-shorts from https://github.com/MCGlitch1001/ai-shorts.git into this folder.
+Clone the repo into a temporary directory outside this workspace (so it does not conflict with any existing .git repo here), copy only skills/ai-mc-shorts and skills/ai-roblox-shorts into ./skills/ (create ./skills/ if needed, never .skills/), and delete the temporary clone so the only new files in this folder are inside ./skills/. Then check my OS/device and help set up their dependencies cleanly.
+```
 
-2. **Agent Install**
-   - Installs the skills globally for one or more AI agents so you can use them from anywhere.
-   - Supports multi-select, search/filter, and custom paths:
-     - **Antigravity** (`~/.gemini/antigravity/skills`)
-     - **Codex** (`~/.codex/skills`)
-     - **Claude Code** (`~/.claude/skills`)
-     - **Gemini CLI** (`~/.gemini/skills`)
-     - **OpenCode** (`~/.config/opencode/skills`)
-     - **Cursor** (`~/.cursor/skills`)
-     - **Windsurf** (`~/.codeium/windsurf/skills`)
-     - **Other** (paste any custom skill folder or parent folder)
+#### Minecraft only (`ai-mc-shorts`)
+```text
+Install the ai-mc-shorts skill from https://github.com/MCGlitch1001/ai-shorts.git into this folder.
+Clone the repo into a temporary directory outside this workspace (so it does not conflict with any existing .git repo here), copy only skills/ai-mc-shorts into ./skills/ai-mc-shorts (create ./skills/ if needed, never .skills/), and delete the temporary clone so the only new files in this folder are inside ./skills/ai-mc-shorts/. Then check my OS/device and run/verify its doctor & setup cleanly (keeping all future video projects/scratch work in ./aimc-shorts/).
+```
+
+#### Roblox only (`ai-roblox-shorts`)
+```text
+Install the ai-roblox-shorts skill from https://github.com/MCGlitch1001/ai-shorts.git into this folder.
+Clone the repo into a temporary directory outside this workspace (so it does not conflict with any existing .git repo here), copy only skills/ai-roblox-shorts into ./skills/ai-roblox-shorts (create ./skills/ if needed, never .skills/), and delete the temporary clone so the only new files in this folder are inside ./skills/ai-roblox-shorts/. Then check my OS/device and help set up its studio dependencies cleanly inside ./roblox-shorts/.
+```
+
+---
 
 ## License
 

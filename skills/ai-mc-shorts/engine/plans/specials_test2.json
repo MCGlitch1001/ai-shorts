@@ -1,0 +1,26 @@
+{
+  "name": "specials_test2",
+  "length": 170,
+  "player": {"pos": [0, 0, -1], "face": [0, 0.5, 3]},
+  "setup": [
+    "gamerule mob_griefing false",
+    "time set 13000",
+    "setblock ~2 ~ ~1 oak_planks",
+    "setblock ~-2 ~ ~-1 red_bed[facing=north,part=foot]",
+    "setblock ~-2 ~ ~-2 red_bed[facing=north,part=head]"
+  ],
+  "events": [
+    
+    {"t": 8, "cmd": "!crack 2 0 1 2"},
+    {"t": 16, "cmd": "!crack 2 0 1 5"},
+    {"t": 24, "cmd": "!crack 2 0 1 8"},
+    {"t": 40, "cmd": "!crack 2 0 1 -1"},
+    {"t": 44, "cmd": "!bump oak_planks 2 0 1"},
+    {"t": 60, "cmd": "!sleep -2 0 -2", "id": "lie_down"},
+    {"t": 70, "cmd": "!timelapse 13000 23500 90"}
+  ],
+  "cameras": [
+    {"name": "block", "from": 0, "to": 55, "pos": [3.6, 1.4, -0.6], "look": [2, 0.5, 1], "fov": 50},
+    {"name": "bed", "from": 50, "to": 170, "frame": {"subjects": [[-2, 0.3, -1.5]], "size": "wide", "angle": 40, "around": "world", "height": [60, 40]}}
+  ]
+}

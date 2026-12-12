@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "sceneengine",
+	"version": "${version}",
+	"name": "Scene Engine",
+	"description": "Stages and records a Minecraft scene from a plan file: set-up commands, timed events and a scripted player, recorded with Flashback, with a tick-by-tick log for aiming cameras.",
+	"authors": [
+		"the Scene Engine authors"
+	],
+	"license": "LicenseRef-Scene-Engine-Free-Use",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.sceneengine.SceneEngine"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"recommends": {
+		"flashback": "*"
+	},
+	"mixins": [
+		"sceneengine.mixins.json"
+	]
+}

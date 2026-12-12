@@ -1,0 +1,14 @@
+{"name": "g5_new_a", "length": 180, "player": {"pos": [-12, 0, -8], "face": [0, 1, 0]},
+ "setup": ["gamerule mob_griefing false"],
+ "visuals": [
+  {"type": "wheel", "id": "wh", "at": [-6, 0, 2], "radius": 4, "t": 10, "ticks": 70, "result": "TREASURE",
+   "parts": [{"name": "FISH", "pct": 85, "block": "cyan_concrete", "color": "aqua"}, {"name": "JUNK", "pct": 10, "block": "brown_concrete", "color": "gold"},
+             {"name": "TREASURE", "pct": 5, "block": "gold_block", "color": "yellow"}]},
+  {"type": "hourglass", "id": "hg", "at": [3, 0, 3], "t": 10, "ticks": 120},
+  {"type": "dial", "id": "dl", "at": [9, 0, 4], "value": 75, "max": 100, "label": "75 KM/H", "t": 30},
+  {"type": "tally", "id": "ta", "at": [1, 0.6, -2], "n": 7, "t": 20, "every": 8},
+  {"type": "countdown", "id": "cd", "at": [-1, 5, 3], "t": 100},
+  {"type": "marker", "id": "mk", "at": [-6, 2.6, 2], "label": "YOU", "t": 5}
+ ],
+ "cameras": [{"name": "wide", "pos": [0, 7, -14], "look": [0, 2.2, 3], "fov": 72},
+             {"name": "wheel", "pos": [-6, 10, -3], "look": [-6, 0, 2], "fov": 60}]}

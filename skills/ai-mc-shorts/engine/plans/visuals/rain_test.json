@@ -1,0 +1,8 @@
+{"name": "rain_test", "length": 80, "player": {"pos": [0, 0, -6], "face": [0, 1, 0]},
+ "setup": ["gamerule mob_griefing false"],
+ "events": [
+  {"t": 5, "cmd": "summon falling_block ~-2 ~8 ~0 {BlockState:{Name:\"minecraft:gold_block\"},Time:1}"},
+  {"t": 5, "cmd": "summon falling_block ~0 ~8 ~0 {block_state:{Name:\"minecraft:diamond_block\"},Time:1}"},
+  {"t": 5, "cmd": "summon falling_block ~2 ~8 ~0 {BlockState:{Name:\"minecraft:emerald_block\"}}"},
+  {"t": 60, "cmd": "!mark", "id": "check"}],
+ "cameras": [{"name": "front", "pos": [0, 2, -6], "look": [0, 1, 0], "fov": 60}]}

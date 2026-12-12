@@ -1,0 +1,196 @@
+{
+ "name": "sc_heatmap",
+ "length": 150,
+ "stage": {
+  "type": "natural",
+  "seed": "showcase"
+ },
+ "player": {
+  "pos": [
+   -1.0,
+   0,
+   1.6
+  ],
+  "face": [
+   0,
+   0,
+   0
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false",
+  "time set 18000",
+  "setblock ~ ~ ~ torch",
+  "summon zombie ~ ~ ~13 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[180f,0f]}"
+ ],
+ "visuals": [
+  {
+   "type": "heatmap",
+   "id": "hm",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "radius": 12,
+   "t": 4,
+   "every": 3,
+   "colors": [
+    "yellow_concrete",
+    "orange_concrete",
+    "red_concrete",
+    "magenta_concrete",
+    "purple_concrete",
+    "blue_concrete"
+   ]
+  },
+  {
+   "type": "counter",
+   "id": "lv",
+   "at": [
+    0,
+    2.7,
+    0
+   ],
+   "color": "yellow",
+   "size": 0.9,
+   "steps": [
+    [
+     4,
+     "LIGHT 14"
+    ],
+    [
+     7,
+     "LIGHT 13"
+    ],
+    [
+     10,
+     "LIGHT 12"
+    ],
+    [
+     13,
+     "LIGHT 11"
+    ],
+    [
+     16,
+     "LIGHT 10"
+    ],
+    [
+     19,
+     "LIGHT 9"
+    ],
+    [
+     22,
+     "LIGHT 8"
+    ],
+    [
+     25,
+     "LIGHT 7"
+    ],
+    [
+     28,
+     "LIGHT 6"
+    ],
+    [
+     31,
+     "LIGHT 5"
+    ],
+    [
+     34,
+     "LIGHT 4"
+    ],
+    [
+     37,
+     "LIGHT 3"
+    ],
+    [
+     40,
+     "LIGHT 2"
+    ]
+   ]
+  }
+ ],
+ "events": [
+  {
+   "t": 4,
+   "cmd": "playsound minecraft:block.note_block.pling block @a ~ ~ ~ 4 2.00"
+  },
+  {
+   "t": 10,
+   "cmd": "playsound minecraft:block.note_block.pling block @a ~ ~ ~ 4 1.80"
+  },
+  {
+   "t": 16,
+   "cmd": "playsound minecraft:block.note_block.pling block @a ~ ~ ~ 4 1.60"
+  },
+  {
+   "t": 22,
+   "cmd": "playsound minecraft:block.note_block.pling block @a ~ ~ ~ 4 1.40"
+  },
+  {
+   "t": 28,
+   "cmd": "playsound minecraft:block.note_block.pling block @a ~ ~ ~ 4 1.20"
+  },
+  {
+   "t": 34,
+   "cmd": "playsound minecraft:block.note_block.pling block @a ~ ~ ~ 4 1.00"
+  },
+  {
+   "t": 40,
+   "cmd": "playsound minecraft:block.note_block.pling block @a ~ ~ ~ 4 0.80"
+  }
+ ],
+ "cameras": [
+  {
+   "name": "rise",
+   "keys": [
+    {
+     "t": 0,
+     "pos": [
+      2.6,
+      3.2,
+      -7.0
+     ],
+     "look": [
+      0,
+      1.6,
+      0
+     ],
+     "fov": 64
+    },
+    {
+     "t": 40,
+     "pos": [
+      2.5,
+      8.0,
+      -9.5
+     ],
+     "look": [
+      0,
+      0.5,
+      0
+     ],
+     "fov": 64
+    },
+    {
+     "t": 150,
+     "pos": [
+      0.5,
+      26.0,
+      -11.0
+     ],
+     "look": [
+      0,
+      0,
+      1.5
+     ],
+     "fov": 64
+    }
+   ]
+  }
+ ],
+ "export": {
+  "shaders": true,
+  "timeOfDay": 12900
+ }
+}

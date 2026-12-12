@@ -1,0 +1,38 @@
+{
+  "name": "specials_test",
+  "length": 240,
+  "player": {"pos": [0, 0, -1], "face": [0, 0.5, 3]},
+  "setup": [
+    "gamerule mob_griefing false",
+    "item replace entity @p weapon.mainhand with diamond_pickaxe",
+    "setblock ~ ~ ~1 stone",
+    "setblock ~2 ~ ~3 oak_planks",
+    "setblock ~-2 ~ ~-1 red_bed[facing=north,part=foot]",
+    "setblock ~-2 ~ ~-2 red_bed[facing=north,part=head]",
+    "summon zombie ~6 ~ ~6 {NoAI:1b,PersistenceRequired:1b,Tags:[\"walker\"]}",
+    "summon skeleton ~-6 ~ ~6 {NoAI:1b,PersistenceRequired:1b,Tags:[\"archer\"],HandItems:[{id:\"bow\",count:1},{}]}",
+    "summon allay ~4 ~2 ~0 {NoAI:1b,PersistenceRequired:1b,Tags:[\"flyer\"]}"
+  ],
+  "events": [
+    {"t": 5, "cmd": "!walkmob tag:walker 2.5 2"},
+    {"t": 5, "cmd": "!aim tag:archer"},
+    {"t": 5, "cmd": "!loop tag:flyer 80 4 2 0 2 3 3 -2 2.5 2 -2 2 -1"},
+    {"t": 10, "cmd": "!bump oak_planks 2 0 3"},
+    {"t": 20, "every": 4, "until": 56, "cmd": "!crack 2 0 3 5"},
+    {"t": 30, "cmd": "!ring 0 0 -1 2.5 50"},
+    {"t": 60, "cmd": "!ghost zombie -4 0 3 0 40"},
+    {"t": 70, "cmd": "!hp 6"},
+    {"t": 130, "cmd": "!sleep -2 0 -2", "id": "sleep_now"},
+    {"t": 140, "cmd": "!timelapse 1000 13000 90"}
+  ],
+  "actions": [
+    {"t": 10, "do": "mine", "at": [0, 0, 1], "id": "dig1"},
+    {"after": "dig1.mined", "delay": 10, "do": "look", "entity": "zombie", "speed": 6}
+  ],
+  "watch": ["zombie", "allay"],
+  "cameras": [
+    {"name": "wide", "pos": [0.5, 4.5, -9], "look": [0, 0.8, 2], "fov": 70},
+    {"name": "mine", "from": 0, "to": 110, "frame": {"subjects": ["player", [0, 0.5, 1]], "size": "full", "angle": -60, "height": 18}},
+    {"name": "bed", "from": 120, "to": 240, "frame": {"subjects": ["player"], "size": "wide", "angle": 30, "height": [55, 35]}}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "pour_test3",
+  "length": 170,
+  "player": {"pos": [3.5, 0, 3], "face": [0, 1.5, 0]},
+  "rules": {"freezeFluids": true},
+  "setup": [
+    "gamerule mob_griefing false",
+    "fill ~-1 ~-1 ~-1 ~1 ~-1 ~1 polished_blackstone",
+    "fill ~-1 ~ ~-1 ~1 ~ ~1 polished_blackstone",
+    "fill ~-1 ~1 ~-1 ~1 ~2 ~1 glass hollow",
+    "fill ~ ~1 ~ ~ ~2 ~ air",
+    "fill ~ ~ ~-2 ~ ~2 ~-2 polished_blackstone_wall"
+  ],
+  "props": [
+    {"id": "crucible", "block": "lava_cauldron", "at": [0, 3, -1.5], "pivot": [0, 0, 0.5], "in": {"t": 0, "anim": "none"},
+     "keys": [{"t": 10, "rot": [0, 0, 0]}, {"t": 28, "rot": [100, 0, 0]}, {"t": 118, "rot": [100, 0, 0]}, {"t": 140, "rot": [0, 0, 0]}]},
+    {"id": "stream", "item": "shroomlight", "at": [0, 1.0, 0.05], "bright": true, "in": {"t": 26, "anim": "none"},
+     "keys": [{"t": 0, "offset": [0, 2.2, 0], "scale": [0.14, 0.0, 0.14]}, {"t": 6, "offset": [0, 0, 0], "scale": [0.14, 2.2, 0.14]}],
+     "out": {"t": 112, "anim": "pop", "ticks": 6}},
+    {"id": "fill", "item": "shroomlight", "at": [0, 1.0, 0], "bright": true, "scale": [0.96, 1.0, 0.96],
+     "in": {"t": 32, "anim": "grow", "ticks": 80}, "becomes": "lava", "blend": "melt"}
+  ],
+  "events": [
+    {"t": 32, "every": 4, "until": 112, "cmd": ["particle lava ~ ~2.1 ~ 0.2 0.1 0.2 0 2 force", "particle smoke ~ ~2.3 ~ 0.25 0.1 0.25 0.01 3 force"]},
+    {"t": 32, "every": 10, "until": 112, "cmd": "playsound minecraft:block.lava.pop block @a ~ ~1 ~ 1 1"},
+    {"after": "fill.landed", "cmd": ["particle cloud ~ ~2.2 ~ 0.35 0.3 0.35 0.03 30 force", "playsound minecraft:block.fire.extinguish block @a ~ ~1 ~ 1 1"]}
+  ],
+  "cameras": [
+    {"name": "side", "pos": [5.0, 2.6, -0.7], "look": [0, 2.0, -0.7], "fov": 55},
+    {"name": "three_q", "keys": [{"t": 0, "pos": [3.6, 3.4, 3.0], "look": [0, 2.0, -0.5], "fov": 55}, {"t": 170, "pos": [2.2, 2.6, 3.6], "look": [0, 1.4, 0], "fov": 48}]}
+  ]
+}

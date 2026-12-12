@@ -1,0 +1,86 @@
+{
+ "name": "sc_heads",
+ "length": 84,
+ "stage": {
+  "type": "natural",
+  "seed": "showcase"
+ },
+ "player": {
+  "pos": [
+   0,
+   0,
+   0
+  ],
+  "face": [
+   0,
+   1.6,
+   -6
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false"
+ ],
+ "visuals": [
+  {
+   "type": "head_swap",
+   "id": "hs",
+   "t": 2,
+   "n": 16,
+   "every": 2,
+   "final": "wither_skeleton_skull"
+  }
+ ],
+ "cameras": [
+  {
+   "name": "push",
+   "keys": [
+    {
+     "t": 0,
+     "pos": [
+      0.6,
+      1.9,
+      -8.5
+     ],
+     "look": [
+      0,
+      1.4,
+      0
+     ],
+     "fov": 55
+    },
+    {
+     "t": 56,
+     "pos": [
+      0.15,
+      1.8,
+      -2.0
+     ],
+     "look": [
+      0,
+      1.62,
+      0
+     ],
+     "fov": 55
+    },
+    {
+     "t": 84,
+     "pos": [
+      0.1,
+      1.78,
+      -1.7
+     ],
+     "look": [
+      0,
+      1.64,
+      0
+     ],
+     "fov": 55
+    }
+   ]
+  }
+ ],
+ "export": {
+  "shaders": true,
+  "timeOfDay": 3000
+ }
+}

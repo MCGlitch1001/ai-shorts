@@ -1,0 +1,12 @@
+{"name": "g4_scale", "length": 220, "player": {"pos": [-10, 0, -6], "face": [0, 1, 0]},
+ "setup": ["gamerule mob_griefing false"],
+ "visuals": [
+  {"type": "pyramid", "id": "py", "at": [-6, 0, 6], "base": 5, "every": 1, "t": 10, "counter": true},
+  {"type": "ceiling", "id": "ce", "at": [6, 7, 6], "radius": 6, "t": 40, "label": "40", "label_size": 1.4},
+  {"type": "rain", "id": "rn", "at": [6, 0, 6], "block": "gold_block", "n": 40, "radius": 2, "height": 12, "t": 20, "ticks": 60},
+  {"type": "ring", "id": "rg", "at": [-6, 0, -6], "mob": "zombie", "n": 16, "radius": 3},
+  {"type": "glow", "id": "gl", "target": "@e[tag=rg_0]", "t": 0, "seconds": 20},
+  {"type": "sweep", "id": "sw", "ring": "rg", "n": 16, "t": 120, "every": 2, "kill": true}
+ ],
+ "cameras": [{"name": "build", "from": 0, "to": 110, "pos": [0, 6, -12], "look": [0, 3, 6], "fov": 75},
+             {"name": "ring", "from": 100, "to": 220, "pos": [-6, 11, -9], "look": [-6, 0, -6], "fov": 60}]}

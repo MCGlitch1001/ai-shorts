@@ -1,0 +1,601 @@
+{
+ "name": "sc_ring",
+ "length": 130,
+ "stage": {
+  "type": "natural",
+  "seed": "showcase"
+ },
+ "player": {
+  "pos": [
+   0,
+   0,
+   -16
+  ],
+  "face": [
+   0,
+   1,
+   0
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false",
+  "time set 18000",
+  "fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 coarse_dirt",
+  "fill ~-1 ~-1 ~-1 ~1 ~-1 ~1 chiseled_stone_bricks",
+  "summon zombie ~0.00 ~ ~6.00 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[180f,0f],Tags:[\"rg\",\"rg_0\"],equipment:{head:{id:\"minecraft:golden_helmet\",count:1}}}",
+  "summon zombie ~0.78 ~ ~5.95 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[172f,0f],Tags:[\"rg\",\"rg_1\"]}",
+  "summon zombie ~1.55 ~ ~5.80 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[165f,0f],Tags:[\"rg\",\"rg_2\"]}",
+  "summon zombie ~2.30 ~ ~5.54 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[158f,0f],Tags:[\"rg\",\"rg_3\"]}",
+  "summon zombie ~3.00 ~ ~5.20 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[150f,0f],Tags:[\"rg\",\"rg_4\"]}",
+  "summon zombie ~3.65 ~ ~4.76 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[142f,0f],Tags:[\"rg\",\"rg_5\"]}",
+  "summon zombie ~4.24 ~ ~4.24 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[135f,0f],Tags:[\"rg\",\"rg_6\"]}",
+  "summon zombie ~4.76 ~ ~3.65 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[128f,0f],Tags:[\"rg\",\"rg_7\"]}",
+  "summon zombie ~5.20 ~ ~3.00 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[120f,0f],Tags:[\"rg\",\"rg_8\"]}",
+  "summon zombie ~5.54 ~ ~2.30 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[112f,0f],Tags:[\"rg\",\"rg_9\"]}",
+  "summon zombie ~5.80 ~ ~1.55 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[105f,0f],Tags:[\"rg\",\"rg_10\"]}",
+  "summon zombie ~5.95 ~ ~0.78 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[98f,0f],Tags:[\"rg\",\"rg_11\"]}",
+  "summon zombie ~6.00 ~ ~0.00 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[90f,0f],Tags:[\"rg\",\"rg_12\"]}",
+  "summon zombie ~5.95 ~ ~-0.78 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[82f,0f],Tags:[\"rg\",\"rg_13\"]}",
+  "summon zombie ~5.80 ~ ~-1.55 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[75f,0f],Tags:[\"rg\",\"rg_14\"]}",
+  "summon zombie ~5.54 ~ ~-2.30 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[68f,0f],Tags:[\"rg\",\"rg_15\"]}",
+  "summon zombie ~5.20 ~ ~-3.00 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[60f,0f],Tags:[\"rg\",\"rg_16\"]}",
+  "summon zombie ~4.76 ~ ~-3.65 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[52f,0f],Tags:[\"rg\",\"rg_17\"]}",
+  "summon zombie ~4.24 ~ ~-4.24 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[45f,0f],Tags:[\"rg\",\"rg_18\"]}",
+  "summon zombie ~3.65 ~ ~-4.76 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[38f,0f],Tags:[\"rg\",\"rg_19\"]}",
+  "summon zombie ~3.00 ~ ~-5.20 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[30f,0f],Tags:[\"rg\",\"rg_20\"]}",
+  "summon zombie ~2.30 ~ ~-5.54 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[22f,0f],Tags:[\"rg\",\"rg_21\"]}",
+  "summon zombie ~1.55 ~ ~-5.80 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[15f,0f],Tags:[\"rg\",\"rg_22\"]}",
+  "summon zombie ~0.78 ~ ~-5.95 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[8f,0f],Tags:[\"rg\",\"rg_23\"]}",
+  "summon zombie ~0.00 ~ ~-6.00 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[0f,0f],Tags:[\"rg\",\"rg_24\"]}",
+  "summon zombie ~-0.78 ~ ~-5.95 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[352f,0f],Tags:[\"rg\",\"rg_25\"]}",
+  "summon zombie ~-1.55 ~ ~-5.80 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[345f,0f],Tags:[\"rg\",\"rg_26\"]}",
+  "summon zombie ~-2.30 ~ ~-5.54 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[338f,0f],Tags:[\"rg\",\"rg_27\"]}",
+  "summon zombie ~-3.00 ~ ~-5.20 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[330f,0f],Tags:[\"rg\",\"rg_28\"]}",
+  "summon zombie ~-3.65 ~ ~-4.76 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[322f,0f],Tags:[\"rg\",\"rg_29\"]}",
+  "summon zombie ~-4.24 ~ ~-4.24 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[315f,0f],Tags:[\"rg\",\"rg_30\"]}",
+  "summon zombie ~-4.76 ~ ~-3.65 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[308f,0f],Tags:[\"rg\",\"rg_31\"]}",
+  "summon zombie ~-5.20 ~ ~-3.00 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[300f,0f],Tags:[\"rg\",\"rg_32\"]}",
+  "summon zombie ~-5.54 ~ ~-2.30 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[292f,0f],Tags:[\"rg\",\"rg_33\"]}",
+  "summon zombie ~-5.80 ~ ~-1.55 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[285f,0f],Tags:[\"rg\",\"rg_34\"]}",
+  "summon zombie ~-5.95 ~ ~-0.78 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[278f,0f],Tags:[\"rg\",\"rg_35\"]}",
+  "summon zombie ~-6.00 ~ ~-0.00 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[270f,0f],Tags:[\"rg\",\"rg_36\"]}",
+  "summon zombie ~-5.95 ~ ~0.78 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[262f,0f],Tags:[\"rg\",\"rg_37\"]}",
+  "summon zombie ~-5.80 ~ ~1.55 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[255f,0f],Tags:[\"rg\",\"rg_38\"]}",
+  "summon zombie ~-5.54 ~ ~2.30 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[248f,0f],Tags:[\"rg\",\"rg_39\"]}",
+  "summon zombie ~-5.20 ~ ~3.00 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[240f,0f],Tags:[\"rg\",\"rg_40\"]}",
+  "summon zombie ~-4.76 ~ ~3.65 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[233f,0f],Tags:[\"rg\",\"rg_41\"]}",
+  "summon zombie ~-4.24 ~ ~4.24 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[225f,0f],Tags:[\"rg\",\"rg_42\"]}",
+  "summon zombie ~-3.65 ~ ~4.76 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[218f,0f],Tags:[\"rg\",\"rg_43\"]}",
+  "summon zombie ~-3.00 ~ ~5.20 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[210f,0f],Tags:[\"rg\",\"rg_44\"]}",
+  "summon zombie ~-2.30 ~ ~5.54 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[202f,0f],Tags:[\"rg\",\"rg_45\"]}",
+  "summon zombie ~-1.55 ~ ~5.80 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[195f,0f],Tags:[\"rg\",\"rg_46\"]}",
+  "summon zombie ~-0.78 ~ ~5.95 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[188f,0f],Tags:[\"rg\",\"rg_47\"]}"
+ ],
+ "events": [
+  {
+   "t": 44,
+   "cmd": [
+    "damage @e[tag=rg_1,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~0.78 ~1.1 ~5.95 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~0.78 ~1 ~5.95 3 0.90",
+    "playsound minecraft:entity.zombie.death hostile @a ~0.78 ~1 ~5.95 2 0.90"
+   ]
+  },
+  {
+   "t": 44,
+   "cmd": [
+    "damage @e[tag=rg_2,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~1.55 ~1.1 ~5.80 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 45,
+   "cmd": [
+    "damage @e[tag=rg_3,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~2.30 ~1.1 ~5.54 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~2.30 ~1 ~5.54 3 0.92"
+   ]
+  },
+  {
+   "t": 45,
+   "cmd": [
+    "damage @e[tag=rg_4,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~3.00 ~1.1 ~5.20 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 46,
+   "cmd": [
+    "damage @e[tag=rg_5,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~3.65 ~1.1 ~4.76 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~3.65 ~1 ~4.76 3 0.95"
+   ]
+  },
+  {
+   "t": 46,
+   "cmd": [
+    "damage @e[tag=rg_6,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~4.24 ~1.1 ~4.24 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 47,
+   "cmd": [
+    "damage @e[tag=rg_7,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~4.76 ~1.1 ~3.65 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~4.76 ~1 ~3.65 3 0.97",
+    "playsound minecraft:entity.zombie.death hostile @a ~4.76 ~1 ~3.65 2 0.96"
+   ]
+  },
+  {
+   "t": 47,
+   "cmd": [
+    "damage @e[tag=rg_8,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~5.20 ~1.1 ~3.00 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 48,
+   "cmd": [
+    "damage @e[tag=rg_9,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~5.54 ~1.1 ~2.30 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~5.54 ~1 ~2.30 3 1.00"
+   ]
+  },
+  {
+   "t": 48,
+   "cmd": [
+    "damage @e[tag=rg_10,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~5.80 ~1.1 ~1.55 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 49,
+   "cmd": [
+    "damage @e[tag=rg_11,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~5.95 ~1.1 ~0.78 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~5.95 ~1 ~0.78 3 1.02"
+   ]
+  },
+  {
+   "t": 49,
+   "cmd": [
+    "damage @e[tag=rg_12,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~6.00 ~1.1 ~0.00 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 50,
+   "cmd": [
+    "damage @e[tag=rg_13,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~5.95 ~1.1 ~-0.78 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~5.95 ~1 ~-0.78 3 1.04",
+    "playsound minecraft:entity.zombie.death hostile @a ~5.95 ~1 ~-0.78 2 1.02"
+   ]
+  },
+  {
+   "t": 50,
+   "cmd": [
+    "damage @e[tag=rg_14,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~5.80 ~1.1 ~-1.55 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 51,
+   "cmd": [
+    "damage @e[tag=rg_15,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~5.54 ~1.1 ~-2.30 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~5.54 ~1 ~-2.30 3 1.07"
+   ]
+  },
+  {
+   "t": 51,
+   "cmd": [
+    "damage @e[tag=rg_16,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~5.20 ~1.1 ~-3.00 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 52,
+   "cmd": [
+    "damage @e[tag=rg_17,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~4.76 ~1.1 ~-3.65 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~4.76 ~1 ~-3.65 3 1.09"
+   ]
+  },
+  {
+   "t": 52,
+   "cmd": [
+    "damage @e[tag=rg_18,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~4.24 ~1.1 ~-4.24 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 53,
+   "cmd": [
+    "damage @e[tag=rg_19,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~3.65 ~1.1 ~-4.76 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~3.65 ~1 ~-4.76 3 1.12",
+    "playsound minecraft:entity.zombie.death hostile @a ~3.65 ~1 ~-4.76 2 1.08"
+   ]
+  },
+  {
+   "t": 53,
+   "cmd": [
+    "damage @e[tag=rg_20,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~3.00 ~1.1 ~-5.20 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 54,
+   "cmd": [
+    "damage @e[tag=rg_21,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~2.30 ~1.1 ~-5.54 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~2.30 ~1 ~-5.54 3 1.14"
+   ]
+  },
+  {
+   "t": 54,
+   "cmd": [
+    "damage @e[tag=rg_22,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~1.55 ~1.1 ~-5.80 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 55,
+   "cmd": [
+    "damage @e[tag=rg_23,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~0.78 ~1.1 ~-5.95 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~0.78 ~1 ~-5.95 3 1.16"
+   ]
+  },
+  {
+   "t": 55,
+   "cmd": [
+    "damage @e[tag=rg_24,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~0.00 ~1.1 ~-6.00 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 56,
+   "cmd": [
+    "damage @e[tag=rg_25,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-0.78 ~1.1 ~-5.95 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-0.78 ~1 ~-5.95 3 1.19",
+    "playsound minecraft:entity.zombie.death hostile @a ~-0.78 ~1 ~-5.95 2 1.14"
+   ]
+  },
+  {
+   "t": 56,
+   "cmd": [
+    "damage @e[tag=rg_26,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-1.55 ~1.1 ~-5.80 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 57,
+   "cmd": [
+    "damage @e[tag=rg_27,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-2.30 ~1.1 ~-5.54 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-2.30 ~1 ~-5.54 3 1.21"
+   ]
+  },
+  {
+   "t": 57,
+   "cmd": [
+    "damage @e[tag=rg_28,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-3.00 ~1.1 ~-5.20 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 58,
+   "cmd": [
+    "damage @e[tag=rg_29,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-3.65 ~1.1 ~-4.76 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-3.65 ~1 ~-4.76 3 1.24"
+   ]
+  },
+  {
+   "t": 58,
+   "cmd": [
+    "damage @e[tag=rg_30,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-4.24 ~1.1 ~-4.24 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 59,
+   "cmd": [
+    "damage @e[tag=rg_31,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-4.76 ~1.1 ~-3.65 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-4.76 ~1 ~-3.65 3 1.26",
+    "playsound minecraft:entity.zombie.death hostile @a ~-4.76 ~1 ~-3.65 2 1.20"
+   ]
+  },
+  {
+   "t": 59,
+   "cmd": [
+    "damage @e[tag=rg_32,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-5.20 ~1.1 ~-3.00 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 60,
+   "cmd": [
+    "damage @e[tag=rg_33,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-5.54 ~1.1 ~-2.30 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-5.54 ~1 ~-2.30 3 1.28"
+   ]
+  },
+  {
+   "t": 60,
+   "cmd": [
+    "damage @e[tag=rg_34,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-5.80 ~1.1 ~-1.55 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 61,
+   "cmd": [
+    "damage @e[tag=rg_35,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-5.95 ~1.1 ~-0.78 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-5.95 ~1 ~-0.78 3 1.31"
+   ]
+  },
+  {
+   "t": 61,
+   "cmd": [
+    "damage @e[tag=rg_36,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-6.00 ~1.1 ~-0.00 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 62,
+   "cmd": [
+    "damage @e[tag=rg_37,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-5.95 ~1.1 ~0.78 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-5.95 ~1 ~0.78 3 1.33",
+    "playsound minecraft:entity.zombie.death hostile @a ~-5.95 ~1 ~0.78 2 1.26"
+   ]
+  },
+  {
+   "t": 62,
+   "cmd": [
+    "damage @e[tag=rg_38,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-5.80 ~1.1 ~1.55 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 63,
+   "cmd": [
+    "damage @e[tag=rg_39,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-5.54 ~1.1 ~2.30 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-5.54 ~1 ~2.30 3 1.36"
+   ]
+  },
+  {
+   "t": 63,
+   "cmd": [
+    "damage @e[tag=rg_40,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-5.20 ~1.1 ~3.00 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 64,
+   "cmd": [
+    "damage @e[tag=rg_41,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-4.76 ~1.1 ~3.65 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-4.76 ~1 ~3.65 3 1.38"
+   ]
+  },
+  {
+   "t": 64,
+   "cmd": [
+    "damage @e[tag=rg_42,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-4.24 ~1.1 ~4.24 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 65,
+   "cmd": [
+    "damage @e[tag=rg_43,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-3.65 ~1.1 ~4.76 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-3.65 ~1 ~4.76 3 1.40",
+    "playsound minecraft:entity.zombie.death hostile @a ~-3.65 ~1 ~4.76 2 1.32"
+   ]
+  },
+  {
+   "t": 65,
+   "cmd": [
+    "damage @e[tag=rg_44,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-3.00 ~1.1 ~5.20 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 66,
+   "cmd": [
+    "damage @e[tag=rg_45,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-2.30 ~1.1 ~5.54 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-2.30 ~1 ~5.54 3 1.43"
+   ]
+  },
+  {
+   "t": 66,
+   "cmd": [
+    "damage @e[tag=rg_46,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-1.55 ~1.1 ~5.80 0 0 0 0 1 force"
+   ]
+  },
+  {
+   "t": 67,
+   "cmd": [
+    "damage @e[tag=rg_47,limit=1] 1000 minecraft:generic",
+    "particle sweep_attack ~-0.78 ~1.1 ~5.95 0 0 0 0 1 force",
+    "playsound minecraft:entity.player.attack.sweep player @a ~-0.78 ~1 ~5.95 3 1.45"
+   ]
+  },
+  {
+   "t": 75,
+   "cmd": [
+    "playsound minecraft:entity.player.levelup block @a ~ ~ ~ 4 1",
+    "particle totem_of_undying ~ ~1 ~6.0 0.4 0.8 0.4 0.3 40 force"
+   ]
+  },
+  {
+   "t": 44,
+   "every": 1,
+   "until": 130,
+   "cmd": "kill @e[type=item]"
+  }
+ ],
+ "cameras": [
+  {
+   "name": "orbit",
+   "keys": [
+    {
+     "t": 0,
+     "pos": [
+      0.0,
+      2.2,
+      -2.5
+     ],
+     "look": [
+      0.0,
+      1.6,
+      6.0
+     ],
+     "fov": 70
+    },
+    {
+     "t": 8,
+     "pos": [
+      0.0,
+      3.6,
+      -3.4
+     ],
+     "look": [
+      0.0,
+      1.4,
+      6.0
+     ],
+     "fov": 70
+    },
+    {
+     "t": 26,
+     "pos": [
+      0.0,
+      15.0,
+      -6.0
+     ],
+     "look": [
+      0.0,
+      0.0,
+      0.5
+     ],
+     "fov": 70
+    },
+    {
+     "t": 38,
+     "pos": [
+      -1.71,
+      16.0,
+      -5.25
+     ],
+     "look": [
+      0.0,
+      0.0,
+      0.5
+     ],
+     "fov": 70
+    },
+    {
+     "t": 50,
+     "pos": [
+      -2.96,
+      17.0,
+      -4.08
+     ],
+     "look": [
+      0.0,
+      0.0,
+      0.5
+     ],
+     "fov": 70
+    },
+    {
+     "t": 62,
+     "pos": [
+      -3.69,
+      18.0,
+      -2.68
+     ],
+     "look": [
+      0.0,
+      0.0,
+      0.5
+     ],
+     "fov": 70
+    },
+    {
+     "t": 74,
+     "pos": [
+      -3.88,
+      19.0,
+      -1.26
+     ],
+     "look": [
+      0.0,
+      0.0,
+      0.5
+     ],
+     "fov": 70
+    },
+    {
+     "t": 86,
+     "pos": [
+      -3.6,
+      20.0,
+      -0.0
+     ],
+     "look": [
+      0.0,
+      0.0,
+      0.5
+     ],
+     "fov": 70
+    },
+    {
+     "t": 116,
+     "pos": [
+      0.0,
+      3.3,
+      1.6
+     ],
+     "look": [
+      0.0,
+      1.3,
+      6.0
+     ],
+     "fov": 55
+    },
+    {
+     "t": 130,
+     "pos": [
+      0.0,
+      3.0,
+      2.3
+     ],
+     "look": [
+      0.0,
+      1.4,
+      6.0
+     ],
+     "fov": 52
+    }
+   ]
+  }
+ ],
+ "export": {
+  "shaders": true,
+  "timeOfDay": 5500
+ }
+}

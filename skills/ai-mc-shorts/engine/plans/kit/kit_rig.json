@@ -1,0 +1,499 @@
+{
+ "name": "kit_rig",
+ "length": 110,
+ "player": {
+  "pos": [
+   0,
+   0,
+   -40
+  ],
+  "face": [
+   0,
+   0,
+   0
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false"
+ ],
+ "visuals": [
+  {
+   "type": "rig",
+   "id": "tip",
+   "structure": "village/plains/houses/plains_small_house_1",
+   "at": [
+    -20,
+    0,
+    0
+   ],
+   "t": 18,
+   "moves": [
+    {
+     "type": "wobble",
+     "part": "all",
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "amp": 2,
+     "cycles": 2,
+     "t": 22,
+     "ticks": 18
+    },
+    {
+     "type": "move",
+     "part": "all",
+     "by": [
+      0,
+      -0.5,
+      0
+     ],
+     "t": 44,
+     "ticks": 1,
+     "ease": "linear"
+    },
+    {
+     "type": "tip",
+     "part": "all",
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "angle": 40,
+     "by": [
+      0,
+      -1.0,
+      0
+     ],
+     "t": 53,
+     "ticks": 20,
+     "ease": "in"
+    }
+   ]
+  },
+  {
+   "type": "rig",
+   "id": "split",
+   "structure": "village/plains/houses/plains_small_house_1",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "t": 18,
+   "parts": {
+    "left": {
+     "x": [
+      0,
+      3
+     ]
+    },
+    "right": {
+     "x": [
+      4,
+      6
+     ]
+    }
+   },
+   "moves": [
+    {
+     "type": "wobble",
+     "part": "all",
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "amp": 1.5,
+     "cycles": 2,
+     "t": 22,
+     "ticks": 14
+    },
+    {
+     "type": "tip",
+     "part": "left",
+     "dir": [
+      -1,
+      0,
+      0
+     ],
+     "angle": 14,
+     "t": 40,
+     "ticks": 7,
+     "ease": "out"
+    },
+    {
+     "type": "tip",
+     "part": "right",
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "angle": 14,
+     "t": 40,
+     "ticks": 7,
+     "ease": "out"
+    }
+   ]
+  },
+  {
+   "type": "rig",
+   "id": "fold",
+   "at": [
+    20,
+    0,
+    0
+   ],
+   "t": 18,
+   "fill": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      3,
+      0
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      0,
+      0,
+      6
+     ],
+     [
+      0,
+      3,
+      6
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      3,
+      0,
+      0
+     ],
+     [
+      3,
+      3,
+      0
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      3,
+      0,
+      6
+     ],
+     [
+      3,
+      3,
+      6
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      6,
+      0,
+      0
+     ],
+     [
+      6,
+      3,
+      0
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      6,
+      0,
+      6
+     ],
+     [
+      6,
+      3,
+      6
+     ],
+     "oak_log"
+    ],
+    [
+     [
+      0,
+      4,
+      0
+     ],
+     [
+      6,
+      4,
+      6
+     ],
+     "oak_planks"
+    ],
+    [
+     [
+      1,
+      5,
+      1
+     ],
+     [
+      5,
+      5,
+      5
+     ],
+     "oak_planks"
+    ],
+    [
+     [
+      2,
+      6,
+      2
+     ],
+     [
+      4,
+      6,
+      4
+     ],
+     "spruce_planks"
+    ]
+   ],
+   "parts": {
+    "roof": {
+     "y": [
+      4,
+      99
+     ]
+    }
+   },
+   "moves": [
+    {
+     "type": "fold",
+     "part": "rest",
+     "top": "roof",
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "angle": 9,
+     "t": 22,
+     "ticks": 6,
+     "ease": "out"
+    },
+    {
+     "type": "fold",
+     "part": "rest",
+     "top": "roof",
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "angle": -9,
+     "t": 28,
+     "ticks": 8,
+     "ease": "inout"
+    },
+    {
+     "type": "fold",
+     "part": "rest",
+     "top": "roof",
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "angle": 60,
+     "t": 44,
+     "ticks": 12,
+     "ease": "in"
+    }
+   ]
+  },
+  {
+   "type": "rig",
+   "id": "wall",
+   "at": [
+    36,
+    0,
+    0
+   ],
+   "t": 39,
+   "fill": [
+    [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      8,
+      4,
+      0
+     ],
+     "stone_bricks"
+    ],
+    [
+     [
+      2,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ],
+     "cracked_stone_bricks"
+    ],
+    [
+     [
+      6,
+      3,
+      0
+     ],
+     [
+      6,
+      3,
+      0
+     ],
+     "mossy_stone_bricks"
+    ]
+   ],
+   "moves": [
+    {
+     "type": "scatter",
+     "part": "all",
+     "from": [
+      4.5,
+      1.5,
+      4
+     ],
+     "power": 0.55,
+     "up": 0.3,
+     "spin": 20,
+     "floor": 0,
+     "seed": 2,
+     "vanish": 30,
+     "t": 40,
+     "ticks": 1
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "t": 18,
+   "cmd": "!crack 40 2 0 2"
+  },
+  {
+   "t": 20,
+   "cmd": "!crack 40 1 0 3"
+  },
+  {
+   "t": 22,
+   "cmd": "!crack 41 2 0 4"
+  },
+  {
+   "t": 24,
+   "cmd": "!crack 39 2 0 5"
+  },
+  {
+   "t": 26,
+   "cmd": "!crack 40 3 0 6"
+  },
+  {
+   "t": 28,
+   "cmd": "!crack 41 1 0 7"
+  },
+  {
+   "t": 30,
+   "cmd": "!crack 39 1 0 8"
+  },
+  {
+   "t": 32,
+   "cmd": "!crack 40 0 0 9"
+  },
+  {
+   "t": 34,
+   "cmd": "!crack 42 2 0 9"
+  },
+  {
+   "t": 36,
+   "cmd": "!crack 38 2 0 9"
+  }
+ ],
+ "cameras": [
+  {
+   "name": "tip",
+   "pos": [
+    -13.5,
+    4.5,
+    -12
+   ],
+   "look": [
+    -16,
+    2.5,
+    3
+   ],
+   "fov": 60
+  },
+  {
+   "name": "split",
+   "pos": [
+    3,
+    4.2,
+    -11
+   ],
+   "look": [
+    3,
+    3.2,
+    3
+   ],
+   "fov": 60
+  },
+  {
+   "name": "fold",
+   "pos": [
+    24.5,
+    3.6,
+    -11
+   ],
+   "look": [
+    25.5,
+    2.5,
+    3
+   ],
+   "fov": 60
+  },
+  {
+   "name": "wall",
+   "pos": [
+    40.5,
+    2.2,
+    -9
+   ],
+   "look": [
+    40.5,
+    2.0,
+    0
+   ],
+   "fov": 60
+  }
+ ],
+ "export": {
+  "width": 720,
+  "height": 1280,
+  "fps": 30
+ }
+}

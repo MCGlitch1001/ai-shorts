@@ -1,0 +1,114 @@
+{
+ "name": "nether_test",
+ "length": 160,
+ "stage": {
+  "type": "natural",
+  "seed": "tenax",
+  "dimension": "nether",
+  "at": [
+   -15,
+   66,
+   -27
+  ]
+ },
+ "player": {
+  "pos": [
+   0,
+   0,
+   0
+  ],
+  "yaw": 135
+ },
+ "setup": [
+  "gamerule mob_griefing false",
+  "summon ghast ~-7 ~9 ~-9 {PersistenceRequired:1b}",
+  "summon magma_cube ~4 ~ ~3 {Size:2,PersistenceRequired:1b}"
+ ],
+ "actions": [
+  {
+   "t": 5,
+   "do": "look",
+   "entity": "ghast",
+   "speed": 6
+  },
+  {
+   "t": 70,
+   "do": "look",
+   "entity": "magma_cube",
+   "speed": 8
+  }
+ ],
+ "watch": [
+  "ghast",
+  "magma_cube",
+  "fireball"
+ ],
+ "cameras": [
+  {
+   "name": "wide",
+   "pos": [
+    7,
+    4,
+    7
+   ],
+   "look": [
+    0,
+    1,
+    0
+   ],
+   "fov": 70
+  },
+  {
+   "name": "two_shot",
+   "from": 0,
+   "to": 160,
+   "frame": {
+    "subjects": [
+     "player",
+     "magma_cube"
+    ],
+    "size": "wide",
+    "angle": [
+     20,
+     50
+    ],
+    "height": 18,
+    "smooth": 16
+   }
+  },
+  {
+   "name": "ghast",
+   "pos": [
+    5,
+    3.5,
+    7
+   ],
+   "look": [
+    -7,
+    9,
+    -9
+   ],
+   "fov": 55
+  },
+  {
+   "name": "orbit",
+   "move": "orbit",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 160,
+   "dist": 5,
+   "height": 6,
+   "turn": [
+    0,
+    90
+   ]
+  }
+ ],
+ "export": {
+  "shaders": true
+ }
+}

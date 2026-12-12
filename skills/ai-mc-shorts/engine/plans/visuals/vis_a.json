@@ -1,0 +1,13 @@
+{
+  "name": "vis_a", "length": 150,
+  "player": {"pos": [-4, 0, -2], "face": [0, 1, 3]},
+  "setup": ["gamerule mob_griefing false"],
+  "visuals": [
+    {"type": "tower", "id": "tw", "at": [-1, 0, 3], "block": "gold_block", "n": 8, "t": 10, "every": 4,
+     "counter": {"from": 0, "to": 2031, "color": "yellow"}},
+    {"type": "bars", "id": "br", "at": [2, 0, 3], "values": [1, 2, 4], "blocks": ["red_concrete", "lime_concrete", "light_blue_concrete"],
+     "labels": ["1x", "2x", "4x"], "height": 5, "t": 40, "every": 10},
+    {"type": "measure", "id": "ms", "from": [-3, 0.05, 0.5], "to": [5, 0.05, 0.5], "label": "8 blocks", "t": 90, "color": "aqua"}
+  ],
+  "cameras": [{"name": "front", "pos": [1.2, 3.4, -9.5], "look": [1.2, 2.6, 3], "fov": 66}]
+}

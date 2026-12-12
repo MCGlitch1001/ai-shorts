@@ -1,0 +1,150 @@
+{
+ "name": "labels_test",
+ "length": 120,
+ "player": {
+  "pos": [
+   -2.5,
+   0,
+   -1
+  ],
+  "face": [
+   1,
+   1,
+   3
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false",
+  "setblock ~ ~ ~3 diamond_ore",
+  "setblock ~1 ~ ~3 deepslate_diamond_ore"
+ ],
+ "props": [
+  {
+   "id": "pct",
+   "text": "50%",
+   "color": "red",
+   "bold": true,
+   "at": [
+    0.5,
+    1.3,
+    3
+   ],
+   "size": 0.7,
+   "in": {
+    "t": 15,
+    "anim": "pop"
+   },
+   "idle": "bob"
+  },
+  {
+   "id": "y16",
+   "text": "Y 16",
+   "color": "yellow",
+   "at": [
+    -1,
+    2.2,
+    3
+   ],
+   "size": 0.6,
+   "in": {
+    "t": 30,
+    "anim": "pop"
+   }
+  },
+  {
+   "id": "bar1",
+   "item": "red_concrete",
+   "at": [
+    2.5,
+    0,
+    1
+   ],
+   "scale": [
+    0.8,
+    1,
+    0.8
+   ],
+   "in": {
+    "t": 50,
+    "anim": "grow",
+    "ticks": 14
+   }
+  },
+  {
+   "id": "bar2",
+   "item": "lime_concrete",
+   "at": [
+    3.5,
+    0,
+    1
+   ],
+   "scale": [
+    0.8,
+    2.5,
+    0.8
+   ],
+   "in": {
+    "t": 56,
+    "anim": "grow",
+    "ticks": 20
+   }
+  },
+  {
+   "id": "bar3",
+   "item": "light_blue_concrete",
+   "at": [
+    4.5,
+    0,
+    1
+   ],
+   "scale": [
+    0.8,
+    4,
+    0.8
+   ],
+   "in": {
+    "t": 62,
+    "anim": "grow",
+    "ticks": 26
+   }
+  },
+  {
+   "id": "b3",
+   "text": "4x",
+   "color": "aqua",
+   "bold": true,
+   "at": [
+    4.5,
+    4.3,
+    1
+   ],
+   "size": 0.6,
+   "in": {
+    "after": "bar3.landed",
+    "anim": "pop"
+   }
+  }
+ ],
+ "events": [
+  {
+   "t": 20,
+   "cmd": "!outline 0 0 3 1 0 3 80"
+  }
+ ],
+ "cameras": [
+  {
+   "name": "front",
+   "pos": [
+    1.8,
+    2.6,
+    -8.5
+   ],
+   "look": [
+    1.8,
+    1.8,
+    2
+   ],
+   "fov": 66
+  }
+ ]
+}

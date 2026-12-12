@@ -1,0 +1,10 @@
+{
+  "headless": true,
+  "shaders": true,
+  "tts": {
+    "provider": "edge",
+    "voice": null
+  },
+  "mc_dir": null,
+  "projects_dir": null
+}

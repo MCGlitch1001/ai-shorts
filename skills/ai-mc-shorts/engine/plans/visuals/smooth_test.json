@@ -1,0 +1,112 @@
+{
+ "name": "smooth_test",
+ "length": 120,
+ "player": {
+  "pos": [
+   0,
+   0,
+   -8
+  ],
+  "face": [
+   0,
+   1,
+   0
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false"
+ ],
+ "props": [
+  {
+   "id": "i1",
+   "item": "red_concrete",
+   "at": [
+    3,
+    1,
+    0
+   ],
+   "scale": [
+    0.3,
+    2.5,
+    0.3
+   ],
+   "idle": "spin",
+   "in": {
+    "t": 0,
+    "anim": "none"
+   },
+   "interp": 1,
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "i2",
+   "item": "lime_concrete",
+   "at": [
+    0,
+    1,
+    0
+   ],
+   "scale": [
+    0.3,
+    2.5,
+    0.3
+   ],
+   "idle": "spin",
+   "in": {
+    "t": 0,
+    "anim": "none"
+   },
+   "interp": 2,
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "i3",
+   "item": "light_blue_concrete",
+   "at": [
+    -3,
+    1,
+    0
+   ],
+   "scale": [
+    0.3,
+    2.5,
+    0.3
+   ],
+   "idle": "spin",
+   "in": {
+    "t": 0,
+    "anim": "none"
+   },
+   "interp": 3,
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  }
+ ],
+ "cameras": [
+  {
+   "name": "front",
+   "pos": [
+    0,
+    2,
+    -7
+   ],
+   "look": [
+    0,
+    2,
+    0
+   ],
+   "fov": 60
+  }
+ ]
+}

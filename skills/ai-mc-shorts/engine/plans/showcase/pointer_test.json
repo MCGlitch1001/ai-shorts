@@ -1,0 +1,8 @@
+{"name": "pointer_test", "length": 40, "player": {"pos": [0, 0, -10], "face": [0, 0, 0]},
+ "looks": {"textures": {"item/spectral_arrow": "art/pointer.png"}},
+ "setup": ["gamerule mob_griefing false", "setblock ~ ~ ~5 gold_block", "setblock ~5 ~ ~ diamond_block", "setblock ~-5 ~ ~ emerald_block",
+           "setblock ~8 ~ ~4 stone"],
+ "props": [{"id": "ptr", "item": "spectral_arrow", "at": [0, 0.08, 0], "size": 8, "rot": [-90, 0, 0], "in": {"t": 2, "anim": "none"}},
+           {"id": "lab", "text": "AT", "color": "yellow", "size": 1.6, "at": [8, 1, 4], "in": {"t": 2, "anim": "none"}}],
+ "cameras": [{"name": "top", "pos": [1.5, 16, -4], "look": [1.5, 0, 1], "fov": 70},
+             {"name": "side", "pos": [8, 1.5, -4], "look": [8, 1.5, 4], "fov": 60}]}

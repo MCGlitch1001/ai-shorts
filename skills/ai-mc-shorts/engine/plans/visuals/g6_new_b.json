@@ -1,0 +1,12 @@
+{"name": "g6_new_b", "length": 180, "player": {"pos": [-8, 0, -2], "face": [0, 1, 0]},
+ "setup": ["gamerule mob_griefing false", "fill ~4 ~-1 ~-1 ~6 ~-12 ~1 air"],
+ "visuals": [
+  {"type": "ruler", "id": "ru", "at": [6.8, 0, -1.5], "top": 0, "bottom": -10, "step": 2, "y_offset": -59, "t": 10},
+  {"type": "ripple_rings", "id": "rr", "at": [0, 0, 6], "radius": 6, "waves": 3, "gap": 14, "t": 20},
+  {"type": "sphere", "id": "sp", "at": [-6, 1, 7], "radius": 3, "t": 60, "ticks": 20},
+  {"type": "versus", "id": "vs", "at": [0, 0, 16], "left": "JAVA", "right": "BEDROCK", "t": 30},
+  {"type": "burst", "id": "bu", "at": [-6, 0.2, 7], "n": 18, "t": 60},
+  {"type": "inventory_floor", "id": "inv", "at": [-14, 0, -6], "cell": 1, "items": [[0, "diamond_sword"], [1, "golden_apple"], [9, "ender_pearl"]], "t": 40}
+ ],
+ "cameras": [{"name": "wide", "pos": [-2, 12, -14], "look": [-2, 0, 6], "fov": 75},
+             {"name": "versus", "from": 30, "to": 120, "pos": [0, 3, 8], "look": [0, 2.5, 16], "fov": 70}]}

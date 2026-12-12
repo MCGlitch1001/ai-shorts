@@ -1,0 +1,253 @@
+{
+ "name": "sc_moves",
+ "length": 100,
+ "stage": {
+  "type": "natural",
+  "seed": "showcase"
+ },
+ "player": {
+  "pos": [
+   0,
+   0,
+   0
+  ],
+  "face": [
+   0,
+   1.6,
+   -6
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false",
+  "fill ~-12 ~ ~-24 ~12 ~14 ~12 air",
+  "fill ~-12 ~-1 ~-24 ~12 ~-1 ~12 grass_block",
+  "fill ~-2 ~-1 ~-2 ~2 ~-1 ~2 chiseled_stone_bricks",
+  "setblock ~2 ~ ~1 campfire[lit=true]",
+  "setblock ~-2 ~ ~1 lantern",
+  "setblock ~2 ~ ~-2 lantern",
+  "fill ~-2 ~ ~-9 ~-2 ~3 ~-9 stone_bricks",
+  "fill ~2 ~ ~-9 ~2 ~3 ~-9 stone_bricks",
+  "fill ~-2 ~4 ~-9 ~2 ~4 ~-9 stone_brick_slab",
+  "setblock ~-2 ~4 ~-9 stone_bricks",
+  "setblock ~2 ~4 ~-9 stone_bricks",
+  "fill ~5 ~ ~-3 ~5 ~2 ~3 mossy_stone_bricks",
+  "fill ~5 ~3 ~-3 ~5 ~3 ~3 mossy_stone_brick_wall"
+ ],
+ "cameras": [
+  {
+   "name": "pull_up",
+   "move": "pull_up",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": -25,
+   "dist": 5,
+   "rise": 14
+  },
+  {
+   "name": "over_reveal",
+   "move": "over_reveal",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": -90,
+   "dist": 11,
+   "rise": 5
+  },
+  {
+   "name": "dronie",
+   "move": "dronie",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": 25,
+   "dist": [
+    2.2,
+    18
+   ],
+   "rise": 10
+  },
+  {
+   "name": "fly_through",
+   "move": "fly_through",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "gap": [
+    0,
+    1.8,
+    -9
+   ],
+   "before": 12,
+   "after": 4.5
+  },
+  {
+   "name": "warp",
+   "move": "warp",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": 40,
+   "dist": [
+    28,
+    3.5
+   ]
+  },
+  {
+   "name": "orbit",
+   "move": "orbit",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "turn": [
+    -60,
+    60
+   ],
+   "dist": 7,
+   "height": 1.5,
+   "bank": 10
+  },
+  {
+   "name": "spiral",
+   "move": "spiral",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "turn": [
+    120,
+    390
+   ],
+   "dist": [
+    6,
+    13
+   ],
+   "height": [
+    3.5,
+    17
+   ]
+  },
+  {
+   "name": "fly_by",
+   "move": "fly_by",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": 0
+  },
+  {
+   "name": "top_down",
+   "move": "top_down",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "height": [
+    8,
+    26
+   ],
+   "spin": 120
+  },
+  {
+   "name": "dolly_zoom",
+   "move": "dolly_zoom",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": -20,
+   "dist": [
+    3,
+    8
+   ],
+   "fov": 75
+  },
+  {
+   "name": "swoop",
+   "move": "swoop",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": 60
+  },
+  {
+   "name": "slide",
+   "move": "slide",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": 0,
+   "width": 8,
+   "dist": 6
+  },
+  {
+   "name": "barrel_roll",
+   "move": "push_in",
+   "subject": [
+    0,
+    1.2,
+    0
+   ],
+   "from": 0,
+   "to": 100,
+   "heading": 45,
+   "roll": [
+    0,
+    360
+   ],
+   "dist": [
+    12,
+    3
+   ]
+  }
+ ],
+ "export": {
+  "shaders": true,
+  "timeOfDay": 1200
+ }
+}

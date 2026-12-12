@@ -1,0 +1,85 @@
+{
+ "name": "sc_pour",
+ "length": 170,
+ "stage": {
+  "type": "natural",
+  "seed": "showcase"
+ },
+ "player": {
+  "pos": [
+   0,
+   0,
+   -14
+  ],
+  "face": [
+   0,
+   1,
+   0
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false",
+  "fill ~-4 ~-1 ~-4 ~4 ~-1 ~4 polished_blackstone_bricks",
+  "fill ~-4 ~ ~3 ~4 ~3 ~3 deepslate_tiles",
+  "fill ~-4 ~4 ~3 ~4 ~4 ~3 polished_blackstone_brick_slab",
+  "setblock ~-3 ~ ~2 blast_furnace[facing=south,lit=true]",
+  "setblock ~3 ~ ~2 smithing_table",
+  "setblock ~-3 ~1 ~2 lantern[hanging=false]",
+  "setblock ~3 ~1 ~2 lantern[hanging=false]",
+  "setblock ~-2 ~ ~2 anvil[facing=east]",
+  "setblock ~2 ~ ~2 campfire[lit=true]"
+ ],
+ "visuals": [
+  {
+   "type": "pour",
+   "id": "p",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "t": 6,
+   "becomes": false,
+   "fill_ticks": 80
+  }
+ ],
+ "cameras": [
+  {
+   "name": "push",
+   "keys": [
+    {
+     "t": 0,
+     "pos": [
+      5.2,
+      4.3,
+      -4.6
+     ],
+     "look": [
+      0,
+      2.5,
+      -0.8
+     ],
+     "fov": 58
+    },
+    {
+     "t": 170,
+     "pos": [
+      3.2,
+      3.0,
+      -3.6
+     ],
+     "look": [
+      0,
+      1.9,
+      -0.3
+     ],
+     "fov": 58
+    }
+   ]
+  }
+ ],
+ "export": {
+  "shaders": true,
+  "timeOfDay": 13200
+ }
+}

@@ -1,0 +1,5 @@
+{"name": "yaw_test", "length": 60, "player": {"pos": [0, 0, -8], "face": [0, 0, 0]},
+ "setup": ["gamerule mob_griefing false", "setblock ~5 ~ ~5 gold_block", "setblock ~-5 ~ ~5 diamond_block"],
+ "visuals": [{"type": "path", "id": "pa", "points": [[0, 0, 0], [5, 0, 5]], "t": 5, "ticks": 6, "color": "green"}],
+ "props": [{"id": "ptr", "item": "red_concrete", "at": [0, 0.5, 0], "scale": [0.2, 0.2, 4], "pivot": [0, 0, -2], "offset": [0, 0, 2], "rot": [0, 45, 0], "in": {"t": 5, "anim": "none"}}],
+ "cameras": [{"name": "top", "pos": [0, 14, -2], "look": [0, 0, 1], "fov": 70}]}

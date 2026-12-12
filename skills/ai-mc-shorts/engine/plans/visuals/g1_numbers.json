@@ -1,0 +1,164 @@
+{
+ "name": "g1_numbers",
+ "length": 160,
+ "player": {
+  "pos": [
+   -6,
+   0,
+   -2
+  ],
+  "face": [
+   0,
+   1,
+   4
+  ]
+ },
+ "setup": [
+  "gamerule mob_griefing false"
+ ],
+ "visuals": [
+  {
+   "type": "gauge",
+   "id": "ga",
+   "at": [
+    4,
+    0,
+    4
+   ],
+   "height": 5,
+   "value": 0.1134,
+   "label": "11.34%",
+   "t": 10,
+   "ticks": 40
+  },
+  {
+   "type": "loot_wall",
+   "id": "lw",
+   "at": [
+    -1,
+    0,
+    6
+   ],
+   "width": 8,
+   "height": 8,
+   "t": 5,
+   "every": 3,
+   "parts": [
+    {
+     "name": "FISH",
+     "pct": 85,
+     "block": "cyan_concrete",
+     "color": "aqua"
+    },
+    {
+     "name": "JUNK",
+     "pct": 10,
+     "block": "brown_concrete",
+     "color": "gold"
+    },
+    {
+     "name": "TREASURE",
+     "pct": 5,
+     "block": "gold_block",
+     "color": "yellow"
+    }
+   ]
+  },
+  {
+   "type": "dice",
+   "id": "di",
+   "at": [
+    2,
+    0,
+    0
+   ],
+   "toward": [
+    -1,
+    0,
+    -2
+   ],
+   "t": 60,
+   "result": "1 IN 6",
+   "color": "light_purple",
+   "top": 6
+  },
+  {
+   "type": "price_tag",
+   "id": "pt",
+   "at": [
+    -4.2,
+    3,
+    2
+   ],
+   "text": "$11,000",
+   "t": 30
+  },
+  {
+   "type": "verdict",
+   "id": "v1",
+   "text": "WATER",
+   "ok": true,
+   "at": [
+    -3.5,
+    2.6,
+    0
+   ],
+   "t": 100
+  },
+  {
+   "type": "verdict",
+   "id": "v2",
+   "text": "LAVA",
+   "ok": false,
+   "at": [
+    -0.5,
+    2.6,
+    0
+   ],
+   "t": 110
+  },
+  {
+   "type": "timer",
+   "id": "tm",
+   "at": [
+    0.5,
+    4.6,
+    1
+   ],
+   "from": 0,
+   "to": 35.4,
+   "t": 90,
+   "ticks": 60
+  }
+ ],
+ "cameras": [
+  {
+   "name": "wide",
+   "pos": [
+    -0.5,
+    4.5,
+    -11
+   ],
+   "look": [
+    -0.5,
+    3.2,
+    3
+   ],
+   "fov": 72
+  },
+  {
+   "name": "dice",
+   "pos": [
+    1.6,
+    2.0,
+    -5.2
+   ],
+   "look": [
+    1.3,
+    0.6,
+    -1.4
+   ],
+   "fov": 55
+  }
+ ]
+}

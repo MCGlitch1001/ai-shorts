@@ -1,0 +1,249 @@
+{
+ "name": "slow_test",
+ "length": 96,
+ "stage": {
+  "type": "flat"
+ },
+ "player": {
+  "pos": [
+   -9,
+   0,
+   -8
+  ],
+  "face": [
+   9,
+   0,
+   -8
+  ]
+ },
+ "events": [
+  {
+   "t": 20,
+   "cmd": "fill ~-36 ~0 ~-86 ~36 ~0 ~-14 minecraft:quartz_block"
+  },
+  {
+   "t": 21,
+   "cmd": "fill ~-35 ~1 ~-85 ~35 ~1 ~-15 minecraft:red_concrete"
+  },
+  {
+   "t": 22,
+   "cmd": "fill ~-34 ~2 ~-84 ~34 ~2 ~-16 minecraft:quartz_block"
+  },
+  {
+   "t": 23,
+   "cmd": "fill ~-33 ~3 ~-83 ~33 ~3 ~-17 minecraft:red_concrete"
+  },
+  {
+   "t": 24,
+   "cmd": "fill ~-32 ~4 ~-82 ~32 ~4 ~-18 minecraft:quartz_block"
+  },
+  {
+   "t": 25,
+   "cmd": "fill ~-31 ~5 ~-81 ~31 ~5 ~-19 minecraft:red_concrete"
+  },
+  {
+   "t": 26,
+   "cmd": "fill ~-30 ~6 ~-80 ~30 ~6 ~-20 minecraft:quartz_block"
+  },
+  {
+   "t": 27,
+   "cmd": "fill ~-29 ~7 ~-79 ~29 ~7 ~-21 minecraft:red_concrete"
+  },
+  {
+   "t": 28,
+   "cmd": "fill ~-28 ~8 ~-78 ~28 ~8 ~-22 minecraft:quartz_block"
+  },
+  {
+   "t": 29,
+   "cmd": "fill ~-27 ~9 ~-77 ~27 ~9 ~-23 minecraft:red_concrete"
+  },
+  {
+   "t": 30,
+   "cmd": "fill ~-26 ~10 ~-76 ~26 ~10 ~-24 minecraft:quartz_block"
+  },
+  {
+   "t": 31,
+   "cmd": "fill ~-25 ~11 ~-75 ~25 ~11 ~-25 minecraft:red_concrete"
+  },
+  {
+   "t": 32,
+   "cmd": "fill ~-24 ~12 ~-74 ~24 ~12 ~-26 minecraft:quartz_block"
+  },
+  {
+   "t": 33,
+   "cmd": "fill ~-23 ~13 ~-73 ~23 ~13 ~-27 minecraft:red_concrete"
+  },
+  {
+   "t": 34,
+   "cmd": "fill ~-22 ~14 ~-72 ~22 ~14 ~-28 minecraft:quartz_block"
+  },
+  {
+   "t": 35,
+   "cmd": "fill ~-21 ~15 ~-71 ~21 ~15 ~-29 minecraft:red_concrete"
+  },
+  {
+   "t": 36,
+   "cmd": "fill ~-20 ~16 ~-70 ~20 ~16 ~-30 minecraft:quartz_block"
+  },
+  {
+   "t": 37,
+   "cmd": "fill ~-19 ~17 ~-69 ~19 ~17 ~-31 minecraft:red_concrete"
+  },
+  {
+   "t": 38,
+   "cmd": "fill ~-18 ~18 ~-68 ~18 ~18 ~-32 minecraft:quartz_block"
+  },
+  {
+   "t": 39,
+   "cmd": "fill ~-17 ~19 ~-67 ~17 ~19 ~-33 minecraft:red_concrete"
+  },
+  {
+   "t": 40,
+   "cmd": "fill ~-16 ~20 ~-66 ~16 ~20 ~-34 minecraft:quartz_block"
+  },
+  {
+   "t": 41,
+   "cmd": "fill ~-15 ~21 ~-65 ~15 ~21 ~-35 minecraft:red_concrete"
+  },
+  {
+   "t": 42,
+   "cmd": "fill ~-14 ~22 ~-64 ~14 ~22 ~-36 minecraft:quartz_block"
+  },
+  {
+   "t": 43,
+   "cmd": "fill ~-13 ~23 ~-63 ~13 ~23 ~-37 minecraft:red_concrete"
+  },
+  {
+   "t": 44,
+   "cmd": "fill ~-12 ~24 ~-62 ~12 ~24 ~-38 minecraft:quartz_block"
+  },
+  {
+   "t": 45,
+   "cmd": "fill ~-11 ~25 ~-61 ~11 ~25 ~-39 minecraft:red_concrete"
+  },
+  {
+   "t": 46,
+   "cmd": "fill ~-10 ~26 ~-60 ~10 ~26 ~-40 minecraft:quartz_block"
+  },
+  {
+   "t": 47,
+   "cmd": "fill ~-9 ~27 ~-59 ~9 ~27 ~-41 minecraft:red_concrete"
+  },
+  {
+   "t": 48,
+   "cmd": "fill ~-8 ~28 ~-58 ~8 ~28 ~-42 minecraft:quartz_block"
+  },
+  {
+   "t": 49,
+   "cmd": "fill ~-7 ~29 ~-57 ~7 ~29 ~-43 minecraft:red_concrete"
+  },
+  {
+   "t": 50,
+   "cmd": "fill ~-6 ~30 ~-56 ~6 ~30 ~-44 minecraft:quartz_block"
+  },
+  {
+   "t": 51,
+   "cmd": "fill ~-5 ~31 ~-55 ~5 ~31 ~-45 minecraft:red_concrete"
+  },
+  {
+   "t": 52,
+   "cmd": "fill ~-4 ~32 ~-54 ~4 ~32 ~-46 minecraft:quartz_block"
+  },
+  {
+   "t": 53,
+   "cmd": "fill ~-3 ~33 ~-53 ~3 ~33 ~-47 minecraft:red_concrete"
+  },
+  {
+   "t": 54,
+   "cmd": "fill ~-2 ~34 ~-52 ~2 ~34 ~-48 minecraft:quartz_block"
+  },
+  {
+   "t": 55,
+   "cmd": "fill ~-1 ~35 ~-51 ~1 ~35 ~-49 minecraft:red_concrete"
+  }
+ ],
+ "slow": [
+  {
+   "from": 18,
+   "to": 58,
+   "rate": 4
+  }
+ ],
+ "cameras": [
+  {
+   "name": "wide",
+   "pos": [
+    0,
+    40,
+    52
+   ],
+   "look": [
+    0,
+    12,
+    -50
+   ],
+   "fov": 70,
+   "fps": 60
+  },
+  {
+   "name": "orbit",
+   "move": "orbit",
+   "subject": [
+    0,
+    14,
+    -50
+   ],
+   "from": -10,
+   "to": 96,
+   "dist": 95,
+   "height": 42,
+   "turn": [
+    0,
+    50
+   ],
+   "fps": 60
+  },
+  {
+   "name": "walk_in",
+   "pos": [
+    -5,
+    1.8,
+    -13
+   ],
+   "look": [
+    -5,
+    1,
+    -8
+   ],
+   "fov": 70,
+   "fps": 60
+  },
+  {
+   "name": "walk_out",
+   "pos": [
+    3.5,
+    1.8,
+    -13
+   ],
+   "look": [
+    3.5,
+    1,
+    -8
+   ],
+   "fov": 70,
+   "fps": 60
+  }
+ ],
+ "actions": [
+  {
+   "t": 0,
+   "do": "walk",
+   "to": [
+    9,
+    0,
+    -8
+   ],
+   "id": "walk"
+  }
+ ]
+}
