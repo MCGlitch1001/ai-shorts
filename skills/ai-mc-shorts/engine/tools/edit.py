@@ -68,7 +68,7 @@ Graphics ("graphics": [...]), drawn in the game's own font, each with "at" and "
 Sounds: whoosh, pop, click, levelup, orb, hit, explode (from your installed game where needed), or a file path.
 
 Retention Shorts ("retention": true, written by the storyboard compiler): the overlay primitives of tools/overlays.py in
-"graphics", shots over their cap split with a punch-in, vanilla SFX on beat changes ("beat_sfx": false to stop), a
+"graphics", shots over their cap split (punch-in off: storyboard.PUNCH_ZOOM), vanilla SFX on beat changes ("beat_sfx": false to stop), a
 music bed under the voice ("bgm": "auto" | "none" | file) and the post-render audit (tools/qa_audit.py).
 Shot "zoom": 1.18 punches the picture in for the whole shot.
 """

@@ -19,7 +19,7 @@ TARGET_SHOT = 1.9
 MAX_STATIC = 3.2
 MAX_MOVING = 4.0
 TAIL = 0.35
-PUNCH_ZOOM = 1.18
+PUNCH_ZOOM = 1.0    # punch-in off: the picture is never cropped (1.18 zooms the second half of a long shot)
 
 
 def norm(word: str) -> str:
@@ -221,7 +221,7 @@ def compile_edit(board: dict, out: str = "short.mp4") -> dict:
 
 def enforce_pacing(shots: list[dict], words: list[dict], total: float) -> tuple[list[dict], list[str]]:
     """Voice timings decide the real shot lengths. A shot over its cap is split at a word, and the second half is
-    punched in so it reads as a new shot. *shots* carry "t" (seconds)."""
+    zoomed by PUNCH_ZOOM (at 1.0 it looks like the same shot: give a long line another camera). *shots* carry "t"."""
     out: list[dict] = []
     notes: list[str] = []
     queue = [dict(s) for s in shots]
@@ -240,7 +240,7 @@ def enforce_pacing(shots: list[dict], words: list[dict], total: float) -> tuple[
             second.pop("whip", None)
             second.pop("burst", None)
             queue.insert(k + 1, second)
-            notes.append(f"shot at {s['t']:.2f} s ran {length:.1f} s: split at {cut:.2f} s with a punch-in")
+            notes.append(f"shot at {s['t']:.2f} s ran {length:.1f} s: split at {cut:.2f} s; punch-in is off, so give it a second camera")
             continue
         out.append(s)
         k += 1
