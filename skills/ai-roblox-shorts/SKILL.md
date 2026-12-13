@@ -125,6 +125,7 @@ The project is now render-ready (`projects/<name>/final.json` + the mixed audio)
 npx tsx scripts/pipeline.ts projects/<name> render
 ```
 (Supports `--draft` for quick low-res previews, `--gl=swiftshader` on headless machines without a GPU, and `--remotion` for the Remotion renderer.)
+`storyboard` and `render` print two lines (a progress bar with the shot count, then errors and warnings); the full output is in `out/<name>_storyboard.log` or `out/<name>_render.log`, so read it for preflight, QA and audit results. `--verbose` prints it all instead.
 
 ### 7. Render
 Run the command when the user says so. Use relative paths and always `--gl=angle`.

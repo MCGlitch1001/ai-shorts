@@ -87,6 +87,7 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import formats  # noqa: E402  (tools/formats.py: the video formats, standard library only)
+import progress  # noqa: E402
 import audio  # noqa: E402
 import overlays  # noqa: E402
 import retention  # noqa: E402
@@ -1047,6 +1048,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
 
     parts = []
     for k, s in enumerate(shots):
+        progress.report(0.5 * k / len(shots), f"[{k}/{len(shots)} shots] rendering shot {k + 1}")
         r = resolved_shots[k]
         ins, fc = shot_graph(s, r, k + 1 < len(shots) and bool(shots[k + 1].get("whip")), (W, H), L)
         p = Path(tmp) / f"s{k:02d}.mp4"
@@ -1073,6 +1075,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             joined = o
 
     # captions
+    progress.report(0.5, "captions")
     keys, ycap, maxw = {norm(k): v for k, v in cc.get("keywords", {}).items()}, cc.get("y", L["cap_y"]), cc.get("max_words", L["max_words"])
     if style == "minecraft" and sheet is None:
         print("note: Minecraft font not found (start the game once or pass --mc-dir); using plain captions")
@@ -1107,6 +1110,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             ins += ["-i", str(p)]
             fl.append(f"[{last}][{k + 1}:v]overlay=x=(W-w)/2:y={ycap}:enable='between(t,{t0:.3f},{t1:.3f})'[v{k}]")
             last = f"v{k}"
+        progress.report(0.55 + 0.15 * b0 / len(ovl), "captions")
         o = Path(tmp) / f"ov{b0}.mp4"
         run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fl), "-map", f"[{last}]", "-map", "0:a?",
              "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p", "-c:a", "copy", str(o)])
@@ -1128,6 +1132,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             fx_windows.append([round(s["t"] + float(pt), 3), round(s["t"] + float(pt) + 0.6, 3), "punch"])
     if resolved_gfx:
         for gi, (g, t0, t1) in enumerate(resolved_gfx):
+            progress.report(0.7 + 0.15 * gi / len(resolved_gfx), f"graphic {gi + 1}/{len(resolved_gfx)}")
             if g.get("kind") == "cutaway_timelapse":
                 cur_v = lay_cutaway(cur_v, g, t0, t1, (W, H), Path(tmp) / f"cut{gi}.mp4")
                 fx_windows.append([round(t0, 3), round(t1, 3), "cutaway"])
@@ -1153,6 +1158,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
                     name, vol = BEAT_SFX[span["name"]]
                     resolved_sounds.append(({"sound": name, "vol": vol, "fallback": "pop"}, span["t0"]))
 
+    progress.report(0.85, "sound mix")
     # sound: game audio under the voice, whooshes on whips, placed sounds, then loudness
     fx = []
 
@@ -1197,6 +1203,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
     run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fl), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac",
          "-ar", "48000", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", str(out)])
 
+    progress.report(0.92, "checking the video")
     # a frame just after every cut, to check before anyone watches it (thumbnails in the video's own shape)
     tw, th = thumb_size(W, H)
     ims = []

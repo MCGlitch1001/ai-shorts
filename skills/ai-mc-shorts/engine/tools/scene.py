@@ -53,6 +53,7 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import formats  # noqa: E402  (tools/formats.py: the video formats, standard library only)
+import progress  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RUN = ROOT / "run"
@@ -69,6 +70,15 @@ WIN = os.name == "nt"
 LINUX = platform.system() == "Linux"
 EXE = ".exe" if WIN else ""
 PYCMD = "python" if WIN else "python3"    # what to type: Windows' Python installer makes `python`, not `python3`
+
+
+def scene_progress(part, what):
+    """part: how far through the current scene (0 to 1). NOW is set by run()."""
+    i, n, name = NOW
+    progress.report((i + part) / n, f"{name}: {what}")
+
+
+NOW = [0, 1, ""]
 
 
 def say(*a):
@@ -949,7 +959,7 @@ def status(_args):
 
 
 # ------------------------------------------------------------------ running plans
-def run_step(plan_file, name, step, limit_s):
+def run_step(plan_file, name, step, limit_s, span=(0.0, 1.0), expect_s=60.0):
     """Copy the plan into the inbox as <name>.<step>.json and wait for its status. Returns (ok, error)."""
     st = GAME_OUT / name / "status.json"
     st.unlink(missing_ok=True)
@@ -958,8 +968,11 @@ def run_step(plan_file, name, step, limit_s):
         old.unlink(missing_ok=True)
     shutil.copy(plan_file, dropped)
     last, last_change = None, time.time()
+    began = last_change
     while True:
         time.sleep(2)
+        # the game doesn't report a percentage: creep toward the step's end by how long it has usually taken
+        scene_progress(span[0] + (span[1] - span[0]) * min(0.95, (time.time() - began) / max(1.0, expect_s)), last or step)
         if not game_running():
             return False, "the game closed unexpectedly (see run/scene-engine/game.log)"
         if st.exists():
@@ -1285,7 +1298,9 @@ def run(args):
     failed = []
     qa_reports = []
     try:
-        for path, name, d in plans:
+        for index, (path, name, d) in enumerate(plans):
+            NOW[:] = [index, len(plans), name]
+            scene_progress(0, "starting")
             say(f"== {name} ({path.name})")
             out, gout = out_root / name, GAME_OUT / name
             out.mkdir(parents=True, exist_ok=True)
@@ -1298,7 +1313,7 @@ def run(args):
                 start(None, quiet=True, username=username, looks=looks, shaders=False, headless=use_headless)   # record without shaders (lighter)
                 ok = False
                 for take in range(1, args.retakes + 1):
-                    ok, err = run_step(path, name, "record", 300 + ticks // 20 * 4)
+                    ok, err = run_step(path, name, "record", 300 + ticks // 20 * 4, (0.05, 0.45), ticks / 20 + 10)
                     if not ok:
                         say(f"  record failed: {err}")
                         if "stuck" in (err or "") or "closed" in (err or ""):
@@ -1347,7 +1362,8 @@ def run(args):
                 for c in d.get("cameras", []):
                     for folder in ((gout,) if preview else (out, gout)):   # a preview never touches the real videos
                         (folder / f"{c['name']}.mp4").unlink(missing_ok=True)
-                ok, err = run_step(path, name, "export", 600 + 180 * len(d.get("cameras", [])))
+                ok, err = run_step(path, name, "export", 600 + 180 * len(d.get("cameras", [])), (0.45, 0.9),
+                                   ticks / 20 * max(1, len(d.get("cameras", []))))
                 if not ok:
                     say(f"  export failed: {err}")
                     if "stuck" in (err or "") or "closed" in (err or ""):
@@ -1356,7 +1372,9 @@ def run(args):
                     continue
                 if preview:
                     contact_sheets(gout, out / "preview", d)
+                    progress.scene_done()
                     continue
+                scene_progress(0.9, "checking")
                 sync(gout, out, skip=("replay.zip", "log.json", "cameras.json"))
                 # what the editor needs to find moments in the videos: the plan and the cameras as exported
                 shutil.copy2(path, out / "plan.json")
@@ -1394,6 +1412,8 @@ def run(args):
                 say(f"    t={e.get('t')} {e.get('name')}")
             vids = sorted(f.name for f in out.glob("*.mp4"))
             say(f"  done: {out}" + (f"  videos: {', '.join(vids)}" if vids else ""))
+            scene_progress(1, "done")
+            progress.scene_done()
     finally:
         if started_here and not args.keep_open:
             stop(None)

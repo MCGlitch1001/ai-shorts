@@ -50,7 +50,8 @@ ENGINE = ROOT / "engine"
 TOOLS = ENGINE / "tools"
 REFS = ROOT / "references"
 sys.path.insert(0, str(TOOLS))
-import publish  # noqa: E402  (all three are standard library only)
+import progress  # noqa: E402  (all four are standard library only)
+import publish  # noqa: E402
 import retention  # noqa: E402
 import storyboard  # noqa: E402
 WIN = os.name == "nt"
@@ -163,6 +164,19 @@ def run_tool(args: list[Any], capture: bool = False) -> subprocess.CompletedProc
     if capture:
         return subprocess.run(full, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return subprocess.run(full)
+
+
+def render(p: "Project", title: str, runs: list[list[Any]], verbose: bool = False, scenes: int = 0) -> int:
+    """Run render tools with a two-line display (progress, then warnings/errors); full output goes to <title>.log."""
+    if verbose:
+        rc = 0
+        for args in runs:
+            rc |= run_tool(args).returncode
+        return rc
+    with progress.Display(title, p.f(f"{title}.log"), scenes=scenes) as d:
+        for i, args in enumerate(runs):
+            d.run([sys.executable, *args], span=(i / len(runs), (i + 1) / len(runs)))
+    return d.rc
 
 
 # ------------------------------------------------------------------ the project folder
@@ -900,8 +914,9 @@ def cmd_preview(a: argparse.Namespace) -> int:
     args = [TOOLS / "scene.py", "run", *files, "--preview", "--keep-open", "--out", p.scenes, "--format", p.format]
     if is_headless(a.headless):
         args.append("--headless")
-    rc = run_tool(args).returncode
-    print(f"\npreview sheets: {p.scenes}/<scene>/preview/*_sheet.jpg. Look at every one, then: {me('film', p.dir)}")
+    rc = render(p, "preview", [args], a.verbose, scenes=len(files))
+    if a.verbose:
+        print(f"\npreview sheets: {p.scenes}/<scene>/preview/*_sheet.jpg. Look at every one, then: {me('film', p.dir)}")
     return rc
 
 
@@ -911,14 +926,16 @@ def cmd_film(a: argparse.Namespace) -> int:
     have = [x[0] for x in chosen if mtime(p.scenes / x[1] / "replay.zip") >= mtime(x[0]) > 0
             and (p.scenes / x[1] / "log.json").exists()]
     fresh = [x[0] for x in chosen if x[0] not in have]
-    rc = 0
     common = ["--out", p.scenes, "--format", p.format, "--keep-open"] + (["--headless"] if is_headless(a.headless) else [])
+    runs = []
     if fresh:   # never recorded, or the plan changed since: record + export
-        rc |= run_tool([TOOLS / "scene.py", "run", *fresh, *common]).returncode
+        runs.append([TOOLS / "scene.py", "run", *fresh, *common])
     if have:    # recorded with the current plan: export the cameras again from the saved replay
-        rc |= run_tool([TOOLS / "scene.py", "run", *have, "--export", *common]).returncode
-    print(f"\nfilm: {'done' if rc == 0 else 'some scenes FAILED (see above)'}. The game is still open for quick re-films; "
-          f"close it with {me('stop')} when you're finished. Next: {me('next', p.dir)}")
+        runs.append([TOOLS / "scene.py", "run", *have, "--export", *common])
+    rc = render(p, "film", runs, a.verbose, scenes=len(chosen))
+    if a.verbose:
+        print(f"\nfilm: {'done' if rc == 0 else 'some scenes FAILED (see above)'}. The game is still open for quick re-films; "
+              f"close it with {me('stop')} when you're finished. Next: {me('next', p.dir)}")
     return rc
 
 
@@ -930,7 +947,9 @@ def cmd_edit(a: argparse.Namespace) -> int:
     mc_dir = a.mc_dir or load_skill_config().get("mc_dir")
     if mc_dir:
         args += ["--mc-dir", mc_dir]
-    return run_tool(args).returncode
+    if a.check:
+        return run_tool(args).returncode
+    return render(p, "edit", [args], a.verbose)
 
 
 def cmd_qa(a: argparse.Namespace) -> int:
@@ -1174,9 +1193,11 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("project", nargs="?")
         s.add_argument("scenes", nargs="*", help="only these scenes (default: all)")
         s.add_argument("--headless", action="store_true", help="Linux without a display: run in xvfb")
+        s.add_argument("--verbose", action="store_true", help="print everything instead of the two-line progress display")
     e = sub.add_parser("edit")
     e.add_argument("project", nargs="?")
     e.add_argument("--check", action="store_true", help="validate without rendering")
+    e.add_argument("--verbose", action="store_true", help="print everything instead of the two-line progress display")
     e.add_argument("--mc-dir", help="a Minecraft install to take the font and sounds from")
     for name in ("doctor", "stop", "status"):
         sub.add_parser(name)

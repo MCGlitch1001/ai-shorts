@@ -64,6 +64,7 @@ Rules for the loop:
 - **Read a reference file when `next` points to it**, not all of them up front.
 - **When a command fails, read its last lines**: they say what is wrong. Fix that one thing and run the same command
   again. If the same error comes back 3 times, stop and tell the user what you tried.
+- **`preview`, `film` and `edit` print two lines:** a progress bar, then the error and warning counts with the latest one. The full output (QA, `smooth:` and audit lines) is in `preview.log`, `film.log` or `edit.log` in the project folder: read it after every run. `--verbose` prints it all instead.
 - **QA lines are automatic checks, not crashes.** `QA FAIL` = a visible bug (a mob teleporting or jittering in place,
   something moving impossibly fast, black frames, a frozen or too-fast camera, a long pause, wrong loudness). The run
   keeps going so you can act: fix every FAIL and run the step again; look at the seconds of every WARN yourself.
