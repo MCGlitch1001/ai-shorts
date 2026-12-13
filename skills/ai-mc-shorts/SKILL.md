@@ -96,6 +96,13 @@ Rules for the loop:
 
 ## Ground rules
 
+- **Never start a shader render before reviewing the contact sheets and key frames.** This covers `mcs.py film` and
+  `scene.py run --export`, first takes and re-films. First run `preview`, then open (as images) every
+  `scenes/<scene>/preview/<camera>_sheet.jpg`. A sheet holds only 8 evenly spaced frames, so also pull and open the key
+  frames: the first frame, the last frame and each moment a shot in the edit depends on (hit, spawn, death, explosion,
+  item pickup, payoff; times from the logged events):
+  `ffmpeg -ss <sec> -i scenes/<scene>/preview/<camera>.mp4 -frames:v 1 -y scenes/<scene>/preview/<camera>_<sec>.jpg`.
+  If anything is wrong, fix it, preview again and review again. A command that succeeds is not a review.
 - **No made-up facts.** If it isn't verified in `2-facts.md`, it isn't said.
 - **Never promise views or money**, and never write titles that promise viewers money.
 - **Never copy another creator's video**: not their script, characters, skins, set or title wording. Never clone a
