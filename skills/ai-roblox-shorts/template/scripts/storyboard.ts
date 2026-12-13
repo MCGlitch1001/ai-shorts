@@ -44,9 +44,9 @@ shots.forEach((s, i) => {
   // the storyboard frame: this shot reduced to one frame, showing its middle
   const { frames, ...rest } = s;
   boardShots.push({ ...rest, frames: 1, startAt: mid, motionBlur: "off" });
-  let cap = "";
-  for (const c of fin.captions) if (c.f <= start + mid) cap = c.w; else break;
-  boardCaps.push({ w: cap, f: i });
+  let cap: { w: string; c?: string[] } = { w: "" };
+  for (const c of fin.captions) if (c.f <= start + mid) cap = c; else break;
+  boardCaps.push({ w: cap.w, c: cap.c, f: i });
   for (const o of fin.overlays ?? [])
     if (start + mid >= o.f0 && start + mid < o.f0 + o.frames) boardOverlays.push({ ...o, f0: i - (start + mid - o.f0), only: i });
   labels.push({ n: i + 1, id: s.id, t: +(start / FPS).toFixed(2), dur: +(s.frames / FPS).toFixed(2), line, look: s.look, set: s.set, camera: describeCamera(s) });

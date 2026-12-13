@@ -35,7 +35,11 @@ def picture_stats(small):
 def caption_box(frame):
     """bounding box of near-white glyphs in the caption band, at full resolution; None if no caption"""
     h, w = frame.shape[:2]; y0, y1 = int(h * 0.60), int(h * 0.80)
-    white = (frame[y0:y1].min(axis=2) > 235).astype(np.uint8)
+    part = frame[y0:y1].astype(np.int16)
+    white = part.min(axis=2) > 235
+    for colour in ((40, 222, 255), (240, 230, 64), (72, 72, 255), (90, 230, 90), (255, 110, 200), (40, 160, 255)):
+        white |= np.abs(part - colour).max(axis=2) < 40      # coloured key words (src/headless/blockFont.ts), BGR
+    white = white.astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(white)
     keep = [i for i in range(1, n) if st[i, 4] > 40 and 12 < st[i, 3] < h * 0.09 and st[i, 2] < w * 0.25]
     if not keep: return None

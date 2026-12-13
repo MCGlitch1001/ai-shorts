@@ -773,8 +773,10 @@ def retention_step(i: int, p: Project, found: dict) -> list[str]:
     if i == 7:
         return [f"Read: {ref('edit.md')}", "Do:",
                 f"  1. Compile the storyboard: {me('template', 'edit', '--write', '--project', d)} (--force to redo)",
-                f"  2. Dry-run, then render: {me('edit', d, '--check')}  then  {me('edit', d)}",
-                "  3. Read the QA and AUDIT lines and open <out>_cuts.png and <out>_safezone.png.",
+                "  2. Colour the key words of script.txt in edit.json (\"captions\": \"keywords\"): one per idea, in the colour",
+                "     code of edit.md, e.g. {\"creeper\": \"r\", \"twelve\": \"y\", \"never\": \"g\"}. Never leave it empty.",
+                f"  3. Dry-run, then render: {me('edit', d, '--check')}  then  {me('edit', d)}",
+                "  4. Read the QA and AUDIT lines and open <out>_cuts.png and <out>_safezone.png.",
                 "Done when: the video exists and is newer than edit.json, the voice and the scenes."]
     nf, nw, qa = found.get("video_qa") or (0, 0, Path("?"))
     return [f"Read: {ref('review.md')}", "Do:",

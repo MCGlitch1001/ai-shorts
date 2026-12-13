@@ -1,12 +1,11 @@
 // Standalone headless browser client for rendering Engine + Captions without Remotion/React.
 import { Engine } from "../engine/Engine";
 import "../engine/programs";
+import { drawBlockCaption, type Caption } from "./blockFont";
 import { drawOverlays, type Overlay } from "./overlays";
 
-export type Caption = { w: string; f: number };
+export type { Caption };
 
-const CAPTION_TUNE = { xHeight: 36, baseline: 682, outline: 4, shadow: 2 };
-const EM_PER_XHEIGHT = 1 / 0.548;
 
 interface InitPayload {
   shots: Record<string, unknown>;
@@ -35,40 +34,6 @@ async function ensureFont(fontUrl: string): Promise<void> {
   const loaded = await face.load();
   (document.fonts as unknown as { add: (f: FontFace) => void }).add(loaded);
   fontLoaded = true;
-}
-
-function drawCaption(ctx: CanvasRenderingContext2D, frame: number): void {
-  let word: string | null = null;
-  for (const c of captionsList) {
-    if (c.f <= frame) word = c.w;
-    else break;
-  }
-  if (word === null) return;
-  const k = frameH / 960;
-  const size = CAPTION_TUNE.xHeight * EM_PER_XHEIGHT * k;
-  const x = frameW / 2;
-  const y = CAPTION_TUNE.baseline * k;
-  const s = CAPTION_TUNE.shadow * k;
-
-  ctx.save();
-  ctx.font = `700 ${size}px CaptionFont`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  ctx.lineJoin = "round";
-  ctx.miterLimit = 2;
-  ctx.lineWidth = CAPTION_TUNE.outline * 2 * k;
-  ctx.strokeStyle = "#000000";
-
-  // Hard drop shadow at (+s, +s)
-  ctx.fillStyle = "#000000";
-  ctx.strokeText(word, x + s, y + s);
-  ctx.fillText(word, x + s, y + s);
-
-  // Main white caption with black outline
-  ctx.strokeText(word, x, y);
-  ctx.fillStyle = "#FCFCFC";
-  ctx.fillText(word, x, y);
-  ctx.restore();
 }
 
 declare global {
@@ -113,7 +78,7 @@ window.__renderFrame = (frame: number, mime = "image/jpeg", quality = 0.95) => {
   }
   outCtx.globalAlpha = 1;
   drawOverlays(outCtx, overlayList, frame, frameW, frameH);
-  drawCaption(outCtx, frame);
+  drawBlockCaption(outCtx, captionsList, frame, frameW, frameH);
   return outCanvas.toDataURL(mime, quality);
 };
 

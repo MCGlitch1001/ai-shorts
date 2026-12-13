@@ -138,7 +138,7 @@ While `lab/config.json` has `"self_improve": true`: write `lab/reports/<name>.md
 ## Rules that hold at every stage
 - Characters hold still between gestures; the camera supplies the life with a push-in on nearly every shot.
 - Faces swap on the word that motivates them; gestures start on a word.
-- The caption baseline is at 71 % of the frame height: keep faces in the upper 45 %.
+- Captions are blocky capitals, up to three words, baseline at 71 % of the frame height: keep faces in the upper 45 %. Colour the key words in `story.json` (`"keywords"`).
 - Only two transitions exist: a hard cut and a whip pan.
 - Every claim you make to the user about quality comes from a file you rendered and looked at, or a number a script printed. If a check was skipped, say so.
 

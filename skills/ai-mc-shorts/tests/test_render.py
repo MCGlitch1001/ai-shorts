@@ -98,10 +98,12 @@ class RenderTest(unittest.TestCase):
                 board["shots"][n]["overlays"] = [dict(spec)]
             fake_project(folder, script, board)
             cfg = storyboard.compile_edit(board)
+            cfg["captions"]["keywords"] = {"twelve": "y"}
             (folder / "edit.json").write_text(json.dumps(cfg))
             r = subprocess.run([sys.executable, str(TOOLS / "edit.py"), str(folder / "edit.json")],
                                capture_output=True, text=True, cwd=str(SKILL))
             self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-3000:])
+            self.assertNotIn("no key words are coloured", r.stdout)
             report = json.loads((folder / "short_audit.json").read_text())
             self.assertTrue(report["ok"], report["issues"])
             self.assertTrue((folder / "short_safezone.png").exists())

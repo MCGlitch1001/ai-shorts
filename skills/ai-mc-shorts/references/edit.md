@@ -43,7 +43,7 @@ All fields are explained at the top of `engine/tools/edit.py`.
 - `whip`: about 3 per Short, only where the place or section changes.
 - `band`: the real HUD from a first-person export along the bottom, for anything about XP, durability, hearts or hotbar.
 - Retention Shorts: compile the edit from the storyboard (`template edit --write`); music, beat sounds and overlays
-  are set for you (`archetypes.md`).
+  are set for you (`archetypes.md`). The key-word colours are not: add them to `captions.keywords` yourself.
 - Captions: 1-3 words at a time, the Minecraft font, one coloured key word per idea, in the same colour code as the
   graphics:
 

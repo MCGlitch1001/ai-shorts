@@ -106,7 +106,8 @@ Add to a shot's `overlays`. All take `dur` (seconds, up to 6), `offset` (seconds
 - Music: one generated lo-fi loop at -22 LUFS under the voice at -14 LUFS. `config --bgm none`, or `--bgm <file>`
   for your own track (only use music you have the rights to).
 - SFX: a vanilla sound on each beat change. `"beat_sfx": false` in `edit.json` turns them off.
-- Captions: the same Minecraft captions as every other Short (`edit.md`).
+- Captions: the same Minecraft captions as every other Short, with the key words coloured (`edit.md`). The compiled
+  `edit.json` has an empty `captions.keywords`: fill it before rendering.
 
 ## Publish pack
 

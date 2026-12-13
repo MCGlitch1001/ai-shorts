@@ -1,5 +1,6 @@
 {
  "audio": "audio/example.wav",
+ "keywords": {"lamps": "y", "dark": "r", "joking": "g", "lamp": "y", "thank": "g"},
  "names": [
   "Nana"
  ],

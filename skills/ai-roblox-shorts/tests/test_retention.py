@@ -145,7 +145,7 @@ class PublishTest(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class OverlayModuleTest(unittest.TestCase):
-    def test_overlays_draw_and_end(self):
+    def test_overlays_and_blocky_captions(self):
         r = subprocess.run(["node", str(Path(__file__).parent / "overlay_module.mjs")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 

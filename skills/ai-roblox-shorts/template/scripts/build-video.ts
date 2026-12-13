@@ -7,7 +7,7 @@
 //         projects/<name>/sounds.json [{ t, type }]                 -> for scripts/mix_audio.py --sounds
 //
 // Timing rules measured on the reference:
-//   - a caption switches on the frame of its word's onset and holds until the next word;
+//   - a caption (up to three words) switches on the frame of its first word's onset and holds until the next one;
 //   - a shot starts on the frame of its cue word's onset (cuts and caption switches share a frame);
 //   - the audio stops dead at the end of speech and the picture holds silently for about a second.
 // In story.json a shot gives `cue` (index of its first word). Inside a shot, times may be written relative to it:
@@ -23,6 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { shotsFile } from "../src/schema/shots";
 import { runPreflight } from "./preflight";
+import { blockCaptions, type Caption } from "../src/headless/blockFont";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: npx tsx scripts/build-video.ts projects/<name>"); process.exit(1); }
@@ -46,7 +47,10 @@ const captionText = (spoken: string) => {
   if (low === "i" || low.startsWith("i'")) return "I" + low.slice(1);
   return low;
 };
-const captions = words.map((w, i) => ({ w: captionText(w.w), f: frameOf(i) })).filter((c) => c.w);
+// up to three words a caption, the writer's "keywords" in colour (story.json); a sound word gets a caption of its own
+const beforeSound = new Set<number>((story.soundWords ?? []).map((s: { afterWord: number }) => s.afterWord));
+if (!Object.keys(story.keywords ?? {}).length) console.warn('captions: no key words are coloured; add "keywords" to story.json (references/story-format.md)');
+const captions: Caption[] = blockCaptions(words.map((w, i) => ({ shown: captionText(w.w), spoken: w.w, f: frameOf(i), breakAfter: beforeSound.has(i) })), story.keywords);
 if (captions.length && captions[0].f > 0) captions[0].f = Math.min(captions[0].f, 2); // nothing blank at the start
 
 // caption-only sound words sit in the pause after a spoken word

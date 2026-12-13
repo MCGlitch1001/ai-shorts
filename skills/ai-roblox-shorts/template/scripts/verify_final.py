@@ -16,8 +16,14 @@ while True:
     frames.append(f)
 n = len(frames); H, W = frames[0].shape[:2]
 print(f"video: {W}x{H}, {fps:.0f} fps, {n} frames ({n / fps:.2f} s)")
-# caption glyph mask per frame: near-white pixels in the caption band
-band = lambda f: (f[int(H * 0.655):int(H * 0.735), int(W * 0.1):int(W * 0.9)].min(axis=2) > 236)
+# caption glyph mask per frame: near-white or key-word-coloured pixels in the caption band (colours as in blockFont.ts, BGR)
+KEY_COLOURS = [(40, 222, 255), (240, 230, 64), (72, 72, 255), (90, 230, 90), (255, 110, 200), (40, 160, 255)]
+def band(f):
+    part = f[int(H * 0.655):int(H * 0.735), int(W * 0.05):int(W * 0.95)].astype(np.int16)
+    mask = part.min(axis=2) > 236
+    for colour in KEY_COLOURS:
+        mask |= np.abs(part - colour).max(axis=2) < 40
+    return mask
 masks = [band(f) for f in frames]
 blank = [i for i, m in enumerate(masks) if m.sum() < 150 and i >= fin["captions"][0]["f"]]
 change = [i for i in range(1, n) if (masks[i] ^ masks[i - 1]).sum() > 0.25 * max(masks[i].sum(), masks[i - 1].sum(), 1)]
@@ -40,10 +46,12 @@ try:
     from faster_whisper import WhisperModel
     segs, _ = WhisperModel("small", device="cpu", compute_type="int8").transcribe(a, word_timestamps=True, language="en")
     heard = [w for s in segs for w in s.words]
-    if len(heard) == len(fin["captions"]):
-        d = [c["f"] / fps - w.start for c, w in zip(fin["captions"], heard)]
+    spoken = [c for c in fin["captions"] if c.get("c")]       # sound words are shown, not spoken
+    first = np.cumsum([0] + [len(c["c"]) for c in spoken])     # the index of each caption's first word
+    if spoken and len(heard) == first[-1]:
+        d = [c["f"] / fps - heard[i].start for c, i in zip(spoken, first)]
         print(f"sync: caption start minus spoken onset in the finished file: median {np.median(d) * 1000:+.0f} ms, worst {max(d, key=abs) * 1000:+.0f} ms")
-    else: print(f"sync: re-transcription heard {len(heard)} words vs {len(fin['captions'])} captions; not compared")
+    else: print(f"sync: re-transcription heard {len(heard)} words vs {first[-1]} captioned; not compared")
 except Exception as e: print("sync: skipped:", e)
 tiles = []
 for s in [0] + list(starts):

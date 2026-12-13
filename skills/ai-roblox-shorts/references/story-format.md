@@ -13,7 +13,11 @@
 }
 ```
 - `audio`: path under `public/`, the file `mix_audio.py` wrote.
-- `names`: words to capitalise in captions. `sfx`: spoken words to show in ALL CAPS.
+- `keywords`: the key words to colour in the captions, one per idea: `{"never": "g", "lamp": "y", "dark": "r"}`. Codes:
+  `r` red = danger or failure, `y` yellow = items and numbers, `a` aqua = names of people and creatures, `g` green =
+  good, or the word the line turns on, `p` purple = magic, `o` orange = warnings. Always fill it: captions are up to
+  three words in blocky capitals, and the colour is what carries the emphasis.
+- `names`: words to capitalise. `sfx`: spoken words to mark as sounds. (Captions are all capitals.)
 - `soundWords`: captions that are shown but not spoken, each with a sound: `[{ "afterWord": 20, "text": "WHOOSH", "sound": "whoosh" }]`. The word appears in the pause after word 20. It needs a pause of about a second there, so write one into the script (a full stop and a new paragraph) and ask the narrator to leave it; the build warns if the pause is under half a second.
 - `endHoldFrames`: silent picture after the last word (default 32 = 1.07 s).
 - Frame size is 720 x 960 at 30 fps unless you add `"width"` and `"height"`.

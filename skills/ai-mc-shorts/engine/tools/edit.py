@@ -1077,6 +1077,8 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
     if style == "minecraft" and sheet is None:
         print("note: Minecraft font not found (start the game once or pass --mc-dir); using plain captions")
         style = "plain"
+    if retain and style == "minecraft" and not keys:
+        print('WARNING: no key words are coloured: fill "captions": {"keywords": {...}} from the script (references/edit.md)')
     chunks, cur = [], []
     for i, w in enumerate(words if style != "none" else []):
         cur.append(i)
