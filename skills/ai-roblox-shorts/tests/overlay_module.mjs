@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { blockCaptions, drawBlockCaption } from "../template/src/headless/blockFont.ts";
 import { drawOverlays } from "../template/src/headless/overlays.ts";
+import { findCutOff, fontMeasure } from "../template/src/headless/framecheck.ts";
+import { fileURLToPath } from "node:url";
 
 const calls = [];
 const ctx = new Proxy({}, {
@@ -39,4 +41,12 @@ for (const i of [0, 2]) { // a short caption and a very long word both stay insi
   drawBlockCaption(pen, caps, i * 10 + (i ? 30 : 0), 720, 960);
   assert.ok(fills.every((f) => f[1] >= 0 && f[1] + f[3] <= 720), "inside the frame");
 }
+// the frame check: normal graphics pass, text too wide for the frame is named
+const measure = fontMeasure(fileURLToPath(new URL("../template/public/fonts/Poppins-Bold.ttf", import.meta.url)));
+assert.ok(measure("WWWW", 72) > measure("iiii", 72) * 2, "real glyph widths");
+const check = (list) => findCutOff(list.map((o) => ({ name: () => o.kind, draw: (c, f) => drawOverlays(c, [o], f, 720, 960) })), 60, 720, 960, measure);
+assert.deepEqual(check(overlays), []);
+const long = check([{ ...base, kind: "hud_flash", text: "THIS IS FAR TOO LONG TO FIT ON SCREEN" }]);
+assert.ok(long[0].sides.left > 0 && long[0].sides.right > 0, "too wide");
+assert.ok(check([{ ...base, kind: "prohibited_badge", x: 40 }])[0].sides.left > 0, "too close to the edge");
 console.log("ok");

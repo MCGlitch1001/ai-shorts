@@ -2,10 +2,12 @@
 usage: python verify_final.py <video.mp4> <project dir> <contact sheet out.jpg>
  - caption switches: the frame where the caption band changes vs the frame the word should start on
  - cuts: the frame where the picture changes most vs each shot's start frame
+ - smoothness: frozen or backward frames, camera lurches and moves too fast to follow (check_smooth.py)
  - audio: where sound ends vs end of speech, and the length of the silent hold
  - re-transcribes the mixed audio and compares word onsets with the caption frames"""
 import sys, json, subprocess, os
 import numpy as np, cv2, imageio_ffmpeg
+import check_smooth
 video, proj, sheet = sys.argv[1:4]
 fin = json.load(open(os.path.join(proj, "final.json"))); words = json.load(open(os.path.join(proj, "words.json")))
 cap = cv2.VideoCapture(video); n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); fps = cap.get(cv2.CAP_PROP_FPS)
@@ -36,6 +38,13 @@ diff = [float(np.abs(frames[i].astype(int) - frames[i - 1].astype(int)).mean()) 
 for s in starts:
     k = max(range(max(1, s - 3), min(n, s + 4)), key=lambda i: diff[i - 1])
     print(f"  cut expected at frame {s}: biggest picture change at {k} (offset {k - s})")
+# glitches: frozen frames, a frame stepping backwards, a lurching camera (scripts/check_smooth.py). Cuts, whips and
+# shakes move the picture on purpose, so they are skipped
+skip = [[(s - 4) / fps, (s + 4) / fps] for s in starts]
+for first, shot in zip([0] + list(starts), fin["shots"]["shots"]):
+    skip += [[(first + k["f0"]) / fps, (first + k["f1"]) / fps] for k in shot["camera"].get("shake", [])]
+with open(os.path.splitext(video)[0] + "_fx.json", "w") as fx: json.dump({"skip": [[float(a), float(b)] for a, b in skip]}, fx)
+print("smooth:", check_smooth.line(check_smooth.analyse(video)))
 # audio
 raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", video, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
 a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768

@@ -53,7 +53,9 @@ you would not approve yourself.
 .venv/bin/python scripts/verify_final.py out/<name>.mp4 projects/<name> out/<name>_check.jpg
 .venv/bin/python scripts/qa_score.py score out/<name>.mp4 lab/target/profile.json out/<name>_qa
 ```
-`verify_final.py` checks timing (captions, cuts, sound ending, sync). `qa_score.py score` writes `report.json`,
+`verify_final.py` checks timing (captions, cuts, sound ending, sync) and prints a `smooth:` line: FAIL means frozen or
+backward frames or a lurching camera, so watch the seconds it names. (Cut-off captions and graphics are caught
+earlier: `build-video.ts` stops with `ERROR cut off:` lines.) `qa_score.py score` writes `report.json`,
 `report.md` and `video_sheet.jpg`, and prints the measured score with the weakest categories first.
 
 Then run the **visual review with fresh eyes**. If you can start a sub-agent, give it this brief and nothing about

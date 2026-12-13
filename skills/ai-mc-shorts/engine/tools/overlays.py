@@ -14,6 +14,8 @@ from __future__ import annotations
 import math
 from typing import Any, Callable
 
+import framecheck
+
 KINDS = ["hud_flash", "prohibited_badge", "graphic_diagram", "cutaway_timelapse", "day_night_timelapse"]
 DEFAULT_DUR = {"hud_flash": 0.5, "prohibited_badge": 1.2, "graphic_diagram": 2.0, "cutaway_timelapse": 1.8,
                "day_night_timelapse": 2.0}
@@ -72,7 +74,7 @@ def _paste_center(frame, img, cx: float, cy: float, scale: float = 1.0) -> None:
         return
     if scale != 1.0:
         img = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))), Image.NEAREST)
-    frame.alpha_composite(img, (max(0, int(cx - img.width / 2)), max(0, int(cy - img.height / 2))))
+    framecheck.place(frame, img, max(0, int(cx - img.width / 2)), max(0, int(cy - img.height / 2)))
 
 
 def draw(ov: dict, u: float, length: float, size: tuple, text: Callable):
@@ -151,7 +153,7 @@ def draw(ov: dict, u: float, length: float, size: tuple, text: Callable):
         img = label(ov.get("label") or f"x{ov.get('factor', 8):g}", "w", 7)
         x, y = int(vw * 0.08), int(vh * 0.16)
         d.rectangle((x - 16 * k, y - 12 * k, x + img.width + 16 * k, y + img.height + 12 * k), fill=(0, 0, 0, 170))
-        fr.alpha_composite(img, (x, y))
+        framecheck.place(fr, img, x, y)
     elif kind == "day_night_timelapse":
         days = int(ov.get("days", 1))
         phase = (u / max(length, 0.05)) * days

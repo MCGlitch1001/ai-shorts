@@ -23,7 +23,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { shotsFile } from "../src/schema/shots";
 import { runPreflight } from "./preflight";
-import { blockCaptions, type Caption } from "../src/headless/blockFont";
+import { blockCaptions, drawBlockCaption, type Caption } from "../src/headless/blockFont";
+import { drawOverlays } from "../src/headless/overlays";
+import { findCutOff, fontMeasure } from "../src/headless/framecheck";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: npx tsx scripts/build-video.ts projects/<name>"); process.exit(1); }
@@ -136,6 +138,18 @@ const castPath = path.join(dir, "cast.json");
 const cast = fs.existsSync(castPath) ? JSON.parse(fs.readFileSync(castPath, "utf8")) : undefined;
 const file = shotsFile.parse({ fps: FPS, width: story.width ?? 720, height: story.height ?? 960, shots, cast });
 for (const s of file.shots) for (const a of s.actors) if (cast && !cast[a.character]) throw new Error(`shot ${s.id}: character "${a.character}" is not in cast.json (${Object.keys(cast).join(", ")})`);
+// nothing on screen may hang off the frame: checked frame by frame, before anything is rendered
+const capAt = (f: number) => [...captions].reverse().find((c) => c.f <= f)?.w ?? "";
+const cutOff = findCutOff([
+  ...(retention ? overlays.map((o) => ({ name: () => `${o.kind} ${o.text ?? o.label ?? ""}`.trim(), draw: (ctx: CanvasRenderingContext2D, f: number) => drawOverlays(ctx, [o], f, file.width, file.height) })) : []),
+  { name: (f: number) => `caption "${capAt(f)}"`, draw: (ctx: CanvasRenderingContext2D, f: number) => drawBlockCaption(ctx, captions, f, file.width, file.height) },
+], total, file.width, file.height, fontMeasure(path.join("public", "fonts", "Poppins-Bold.ttf")));
+if (cutOff.length) {
+  for (const c of cutOff) console.error(`ERROR cut off: ${c.what} at ${(c.f0 / FPS).toFixed(2)}-${(c.f1 / FPS).toFixed(2)} s: ${Object.entries(c.sides).map(([s, px]) => `${px} px past the ${s}`).join(", ")}`);
+  console.error("Shorten the text, make it smaller or move its x/y inwards in story.json, then build again.");
+  process.exit(1);
+}
+console.log("frame check: ok (no caption or graphic is cut off)");
 fs.writeFileSync(path.join(dir, "final.json"), JSON.stringify({ shots: file, captions, audio: story.audio,
   ...(retention ? { overlays } : {}) }, null, 1));
 sounds.sort((a, b) => a.t - b.t);

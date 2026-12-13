@@ -90,6 +90,7 @@ import formats  # noqa: E402  (tools/formats.py: the video formats, standard lib
 import progress  # noqa: E402
 import audio  # noqa: E402
 import overlays  # noqa: E402
+import framecheck  # noqa: E402
 import retention  # noqa: E402
 import storyboard  # noqa: E402
 
@@ -711,7 +712,7 @@ def pointer():
     return im
 
 
-def render_graphic(g, sheet, length, folder, size=None, lay=None):
+def render_graphic(g, sheet, length, folder, size=None, lay=None, start=0.0, name=None):
     """Draws a graphic frame by frame (30 fps, transparent, the video's size: default the short 1080x1920) and returns
     a .mov with alpha. *lay* is the video's layout() (default positions); made from *size* if not given."""
     import math
@@ -724,6 +725,7 @@ def render_graphic(g, sheet, length, folder, size=None, lay=None):
     for f in range(n):
         u = f / FPS
         fr = Image.new("RGBA", (vw, vh))
+        framecheck.begin(name or kind, start + u)
         if kind in overlays.KINDS:
             fr = overlays.draw(g, u, length, (vw, vh), lambda t, c, sc: mc_caption(sheet, [(t, c)], sc))
         elif kind == "text":            # big text that pops in with an overshoot and pops out at the end
@@ -733,7 +735,7 @@ def render_graphic(g, sheet, length, folder, size=None, lay=None):
             if k > 0.02:
                 im = img.resize((max(1, int(img.width * k)), max(1, int(img.height * k))), Image.NEAREST)
                 cx, cy = g.get("x", vw // 2), g.get("y", L["text_y"])
-                fr.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
+                framecheck.place(fr, im, int(cx - im.width / 2), int(cy - im.height / 2))
         elif kind == "death_screen":  # the game's death screen: red fade, "You Died!", the cursor clicks Respawn
             ts, ty, ss, sy, by1, by2 = L["death"]
             bw, bh, bt = L["button_w"], L["button_h"], L["button_text"]
@@ -745,11 +747,11 @@ def render_graphic(g, sheet, length, folder, size=None, lay=None):
             fr.alpha_composite(grad.resize((vw, vh)))
             if u >= 0.12:
                 t = mc_caption(sheet, [(g.get("text", "You Died!"), "w")], ts)
-                fr.alpha_composite(t, ((vw - t.width) // 2, ty))
+                framecheck.place(fr, t, (vw - t.width) // 2, ty)
                 sc = mc_caption(sheet, [("Score:", "w"), (str(g.get("score", 0)), "y")], ss)
-                fr.alpha_composite(sc, ((vw - sc.width) // 2, sy))
-                fr.alpha_composite(button(sheet, "Respawn", bw, u >= 0.47, 0.58 <= u < 0.7, bh, bt), ((vw - bw) // 2, by1))
-                fr.alpha_composite(button(sheet, "Title Screen", bw, False, False, bh, bt), ((vw - bw) // 2, by2))
+                framecheck.place(fr, sc, (vw - sc.width) // 2, sy)
+                framecheck.place(fr, button(sheet, "Respawn", bw, u >= 0.47, 0.58 <= u < 0.7, bh, bt), (vw - bw) // 2, by1)
+                framecheck.place(fr, button(sheet, "Title Screen", bw, False, False, bh, bt), (vw - bw) // 2, by2)
                 if g.get("click", True) and u >= 0.22:
                     m = min(1.0, (u - 0.22) / 0.25)
                     m = m * m * (3 - 2 * m)
@@ -773,7 +775,9 @@ def render_graphic(g, sheet, length, folder, size=None, lay=None):
             t = mc_caption(sheet, [(str(g["text"]), "w")], L["chat_scale"])
             bar = Image.new("RGBA", (max(t.width + 20, L["chat_w"]), t.height + 6), (0, 0, 0, 128))
             bar.alpha_composite(t, (10, 3))
-            fr.alpha_composite(bar, (L["chat_x"], g.get("y", L["chat_y"])))
+            cy = g.get("y", L["chat_y"])
+            framecheck.check(t, L["chat_x"] + 10, cy + 3, (vw, vh))
+            fr.alpha_composite(bar, (L["chat_x"], cy))
         fr.save(folder / f"{f:04d}.png")
     mov = folder.with_suffix(".mov")
     run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(folder / "%04d.png"), "-c:v", "qtrle", "-pix_fmt", "argb", str(mov)])
@@ -1089,6 +1093,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             chunks.append(cur)
             cur = []
     ovl = []
+    framecheck.reset()
     for ci, ch in enumerate(chunks):
         t0 = 0.0 if ci == 0 else max(0.0, words[ch[0]]["t0"] - CAP_LEAD)
         t1 = words[chunks[ci + 1][0]]["t0"] - CAP_LEAD if ci + 1 < len(chunks) else min(total, words[ch[-1]]["t1"] + 0.6)
@@ -1099,6 +1104,8 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
                 im = mc_caption(sheet, ws, L["cap_small"])
         else:
             im = plain_caption(ws, L["cap_font"])
+        framecheck.begin(f"caption \"{' '.join(w for w, _ in ws)}\"", t0)
+        framecheck.check(im, (W - im.width) / 2, ycap, (W, H))
         p = Path(tmp) / f"c{ci:03d}.png"
         im.save(p)
         ovl.append((t0, t1, p))
@@ -1138,7 +1145,8 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
                 fx_windows.append([round(t0, 3), round(t1, 3), "cutaway"])
             elif g.get("kind") in overlays.KINDS:
                 fx_windows.append([round(t0, 3), round(t1, 3), g["kind"]])
-            mov = render_graphic(g, sheet, t1 - t0, Path(tmp) / f"g{gi}", size=(W, H), lay=L)
+            mov = render_graphic(g, sheet, t1 - t0, Path(tmp) / f"g{gi}", size=(W, H), lay=L, start=t0,
+                                 name=f"graphic {gi + 1} ({g.get('kind', 'text')})")
             o = Path(tmp) / f"gv{gi}.mp4"
             run(["ffmpeg", "-v", "error", "-y", "-i", str(cur_v), "-itsoffset", f"{t0:.3f}", "-i", str(mov), "-filter_complex",
                  "[0:v][1:v]overlay=0:0:eof_action=pass[v]", "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "16", "-preset", "fast",
@@ -1218,6 +1226,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
     sheet_path = out.with_name(out.stem + "_cuts.png")
     out.with_name(out.stem + "_fx.json").write_text(json.dumps({"skip": fx_windows}, indent=0))
     sheet_img.save(sheet_path)
+    out.with_name(out.stem + "_frame.json").write_text(json.dumps(framecheck.found(), indent=1))
     lufs = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(out), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
     m = re.findall(r"I:\s+(-?[\d.]+) LUFS", lufs)
     print(f"wrote {out} ({fmt} {W}x{H}): {dur(out):.2f} s, {len(shots)} shots, {m[-1] if m else '?'} LUFS; frames at each cut: {sheet_path}")

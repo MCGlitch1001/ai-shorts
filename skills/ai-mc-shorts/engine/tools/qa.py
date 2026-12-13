@@ -18,7 +18,7 @@ What it looks for
   in every video:
     size (FAIL wrong shape, WARN wrong resolution), black (FAIL), flat single-colour picture, flicker, a too-fast
     camera, too short, plus the smoothness check's frozen frames / backward steps / lurches (tools/check_smooth.py)
-  in the finished edit: the voice is cut off or starts late, long pauses, flash cuts and long shots, loudness.
+  in the finished edit: text or graphics cut off by the frame edge (FAIL), the voice is cut off or starts late, long pauses, flash cuts and long shots, loudness.
 
 Every line says where (player, creeper#1, camera hook, edit), when (seconds; for log.json: scene seconds = tick / 20,
 with the tick) and a concrete fix. FAIL = a viewer will see something broken; WARN = probably wrong, look at those
@@ -1089,6 +1089,17 @@ def _shot_issues(shots, fmt, end):
     return out
 
 
+def _cut_off_issues(video):
+    """What edit.py found hanging off the frame while drawing (<video>_frame.json, tools/framecheck.py)."""
+    out = []
+    for h in _read_json(video.with_name(video.stem + "_frame.json")) or []:
+        sides = ", ".join(f"{px} px past the {side}" for side, px in h["sides"].items())
+        out.append(issue("FAIL", "cut_off", "edit", f"{h['what']} is cut off: {sides}",
+                         "shorten the text or set a smaller size, or move its x/y inwards in edit.json; then re-run "
+                         "the edit", h["t0"], h["t1"], value=max(h["sides"].values())))
+    return out
+
+
 def check_edit(video, edit_cfg=None, words=None, shots=None, here=None, total=None, smooth=None):
     """QA for the finished edit: the video checks (with the edit's own effects skipped, size from the edit's format),
     the voice (cut off, late start, long pauses), shot lengths and loudness. shots: [{"t": start s, "src", "d"?}]
@@ -1119,6 +1130,7 @@ def check_edit(video, edit_cfg=None, words=None, shots=None, here=None, total=No
             total = voice_dur + float(cfg.get("tail", 0.35))
         issues += check_video(video, expect_size=size, skip=None, expect_duration=total, smooth=smooth, where="edit",
                               edit=True)
+        _guard(issues, "cut off", "edit", _cut_off_issues, video)
         if voice_dur and video_dur is not None:
             if video_dur < voice_dur - 0.15:
                 issues.append(issue("WARN", "voice_cut", "edit", f"the video ({video_dur:.2f} s) ends before the voice "

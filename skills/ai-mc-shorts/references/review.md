@@ -44,6 +44,8 @@ Fix what fails first. Say what you checked.
 - [ ] `publish_pack.json` passes: nothing after Act 1 is given away.
 
 ## Finished cut only
+- [ ] No text or graphic is cut off by the frame edge (the edit prints `QA FAIL` for any; in-world 3D text is not
+      measured, so look at it).
 - [ ] No `QA FAIL` left in any `scenes/<scene>/qa.json` or in `<out>_qa.json` (`python3 mcs.py qa <project>` prints
       them all), and the seconds of every `QA WARN` were watched.
 - [ ] Every camera's `smooth:` line from the run said OK or WARN (no FAIL), and each WARN second was watched frame by frame.
