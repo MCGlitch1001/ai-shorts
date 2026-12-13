@@ -39,7 +39,7 @@ const screenY = (cam: THREE.PerspectiveCamera, wx: number, wy: number, wz: numbe
   return (1 - v.y) * 0.5; // 0 = top, 1 = bottom
 };
 
-export function runPreflight(file: ShotsFile, chinLimit = 0.62): PreflightIssue[] {
+export function runPreflight(file: ShotsFile): PreflightIssue[] {
   const issues: PreflightIssue[] = [];
   const aspect = file.width / file.height;
 
@@ -75,12 +75,12 @@ export function runPreflight(file: ShotsFile, chinLimit = 0.62): PreflightIssue[
         if (dist < 11) {
           const chinY = screenY(cam, ax, 4.0, az);
           const topY = screenY(cam, ax, 5.2, az);
-          if (chinY > chinLimit) {
+          if (chinY > 0.62) {
             issues.push({
               shotId: s.id,
               severity: "warn",
               code: "caption-on-face",
-              message: `${a.character} chin at ${Math.round(chinY * 100)}% frame height at f=${f} (keep <= ${Math.round(chinLimit * 100)}% to clear captions)`,
+              message: `${a.character} chin at ${Math.round(chinY * 100)}% frame height at f=${f} (keep <= 62% to clear captions)`,
             });
             break;
           }

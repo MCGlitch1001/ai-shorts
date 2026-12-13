@@ -44,9 +44,9 @@ shots.forEach((s, i) => {
   // the storyboard frame: this shot reduced to one frame, showing its middle
   const { frames, ...rest } = s;
   boardShots.push({ ...rest, frames: 1, startAt: mid, motionBlur: "off" });
-  let cap = "", accent: number | undefined;
-  for (const c of fin.captions) if (c.f <= start + mid) { cap = c.w; accent = c.a; } else break;
-  boardCaps.push({ w: cap, f: i, ...(accent === undefined ? {} : { a: accent }), settled: true });
+  let cap = "";
+  for (const c of fin.captions) if (c.f <= start + mid) cap = c.w; else break;
+  boardCaps.push({ w: cap, f: i });
   for (const o of fin.overlays ?? [])
     if (start + mid >= o.f0 && start + mid < o.f0 + o.frames) boardOverlays.push({ ...o, f0: i - (start + mid - o.f0), only: i });
   labels.push({ n: i + 1, id: s.id, t: +(start / FPS).toFixed(2), dur: +(s.frames / FPS).toFixed(2), line, look: s.look, set: s.set, camera: describeCamera(s) });
@@ -62,6 +62,5 @@ const md = [
 fs.writeFileSync(path.join(dir, "beats.md"), md);
 fs.writeFileSync(path.join(dir, "board_labels.json"), JSON.stringify(labels, null, 1));
 const quality = process.argv.includes("--final") ? "final" : "draft";
-fs.writeFileSync(path.join(dir, "storyboard.json"), JSON.stringify({ shots: { ...fin.shots, quality, shots: boardShots }, captions: boardCaps,
-  style: fin.style, handle: fin.handle, accent: fin.accent, overlays: boardOverlays }));
+fs.writeFileSync(path.join(dir, "storyboard.json"), JSON.stringify({ shots: { ...fin.shots, quality, shots: boardShots }, captions: boardCaps, overlays: boardOverlays }));
 console.log(`${shots.length} storyboard frames -> ${path.join(dir, "storyboard.json")}; beat table -> ${path.join(dir, "beats.md")}`);

@@ -3,15 +3,17 @@
 import React from "react";
 import { AbsoluteFill, Audio, staticFile } from "remotion";
 import { CanvasHost } from "./CanvasHost";
-import { Captions, RetentionLayer, type Caption } from "./Captions";
-import type { Overlay } from "../headless/retentionText";
+import { Captions, type Caption } from "./Captions";
+import { OverlayLayer } from "./Overlays";
+import type { Overlay } from "../headless/overlays";
 
-export type FinalProps = { shots: Record<string, unknown>; captions: Caption[]; audio?: string; scale?: number; style?: string; handle?: string; accent?: string; overlays?: Overlay[] };
+export type FinalProps = { shots: Record<string, unknown>; captions: Caption[]; audio?: string; scale?: number; overlays?: Overlay[] };
 
-export const Final: React.FC<FinalProps> = ({ shots, captions, audio, scale, style, handle, accent, overlays }) => (
+export const Final: React.FC<FinalProps> = ({ shots, captions, audio, scale, overlays }) => (
   <AbsoluteFill style={{ background: "#000" }}>
     <CanvasHost program="reel" props={shots} scale={scale} />
-    {style === "retention" ? <RetentionLayer captions={captions} overlays={overlays} handle={handle} accent={accent} /> : <Captions captions={captions} />}
+    {overlays?.length ? <OverlayLayer overlays={overlays} /> : null}
+    <Captions captions={captions} />
     {audio ? <Audio src={staticFile(audio)} /> : null}
   </AbsoluteFill>
 );

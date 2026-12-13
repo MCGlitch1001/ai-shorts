@@ -216,7 +216,7 @@ def compile_edit(board: dict, out: str = "short.mp4") -> dict:
             graphics.append(g)
     return {"format": "short", "voice": "voice.wav", "script": "script.txt", "words": "words.json", "out": out,
             "scenes": "scenes", "retention": True, "archetype": board["archetype"], "shots": shots,
-            "captions": {"style": "retention", "keywords": {}}, "graphics": graphics, "sounds": []}
+            "captions": {"style": "minecraft", "keywords": {}}, "graphics": graphics, "sounds": []}
 
 
 def enforce_pacing(shots: list[dict], words: list[dict], total: float) -> tuple[list[dict], list[str]]:

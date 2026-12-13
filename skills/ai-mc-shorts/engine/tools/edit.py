@@ -67,8 +67,7 @@ Graphics ("graphics": [...]), drawn in the game's own font, each with "at" and "
   Positions are pixels of the output; with a custom "size" the defaults scale with it.
 Sounds: whoosh, pop, click, levelup, orb, hit, explode (from your installed game where needed), or a file path.
 
-Retention Shorts ("retention": true, written by the storyboard compiler): 1-2 word pop-in captions at 63 % height
-with the @handle below ("captions": {"style": "retention"}), the overlay primitives of tools/overlays.py in
+Retention Shorts ("retention": true, written by the storyboard compiler): the overlay primitives of tools/overlays.py in
 "graphics", shots over their cap split with a punch-in, vanilla SFX on beat changes ("beat_sfx": false to stop), a
 music bed under the voice ("bgm": "auto" | "none" | file) and the post-render audit (tools/qa_audit.py).
 Shot "zoom": 1.18 punches the picture in for the whole shot.
@@ -89,7 +88,6 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import formats  # noqa: E402  (tools/formats.py: the video formats, standard library only)
 import audio  # noqa: E402
-import captions  # noqa: E402
 import overlays  # noqa: E402
 import retention  # noqa: E402
 import storyboard  # noqa: E402
@@ -899,7 +897,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
         t = 0.0 if k == 0 else (float(at) if isinstance(at, (int, float)) else phrase_time(words, at) - CUT_LEAD)
         shots.append({**s, "t": max(0.0, t)})
     retain = bool(cfg.get("retention")) and fmt == "short"
-    brand = retention.load_config(overrides={k: cfg[k] for k in ("handle", "accent", "bgm", "bgm_lufs") if k in cfg})
+    brand = retention.load_config(overrides={k: cfg[k] for k in ("bgm", "bgm_lufs") if k in cfg})
     if retain:
         shots, pacing = storyboard.enforce_pacing(shots, words, total)
         for note in pacing:
@@ -1009,7 +1007,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
         cc = {"style": "none"}
     style = cc.get("style", "minecraft")
     gfx = cfg.get("graphics", [])
-    sheet = font_sheet() if (style in ("minecraft", "retention") or gfx) else None
+    sheet = font_sheet() if (style == "minecraft" or gfx) else None
     if gfx and sheet is None:
         sys.exit("graphics require the Minecraft font (start the game once or pass --mc-dir)")
     resolved_gfx = []
@@ -1076,12 +1074,11 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
 
     # captions
     keys, ycap, maxw = {norm(k): v for k, v in cc.get("keywords", {}).items()}, cc.get("y", L["cap_y"]), cc.get("max_words", L["max_words"])
-    retention_caps = style == "retention"
     if style == "minecraft" and sheet is None:
         print("note: Minecraft font not found (start the game once or pass --mc-dir); using plain captions")
         style = "plain"
     chunks, cur = [], []
-    for i, w in enumerate(words if style not in ("none", "retention") else []):
+    for i, w in enumerate(words if style != "none" else []):
         cur.append(i)
         if (w.get("w") and w["w"][-1] in ".,:;?!") or len(cur) == maxw or i == len(words) - 1:
             chunks.append(cur)
@@ -1145,26 +1142,6 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             if g.get("kind") in ("iris", "flash", "death_screen"):   # whole-picture effects: the smoothness check skips them
                 fx_windows.append([round(t0, 3), round(t1, 3), g["kind"]])
             print(f"graphic {gi + 1}: {g.get('kind', 'text')} {t0:.2f}-{t1:.2f} s")
-
-    # retention captions go over everything else, as one strip track
-    manifest_path = out.with_name(out.stem + "_captions.json")
-    manifest_path.unlink(missing_ok=True)
-    if retention_caps:
-        if sheet is None:
-            print("note: Minecraft font not found (start the game once or pass --mc-dir); using plain bold captions")
-            render = lambda ws, sc: plain_caption(ws, max(20, sc * 9))  # noqa: E731
-        else:
-            render = lambda ws, sc: captions.blocky(sheet, ws, sc)  # noqa: E731
-        caps = captions.timed(words, total, brand["accent"], cc.get("keywords"))
-        listing, top_y, manifest = captions.build_track(caps, total, (W, H), Path(tmp) / "caps", render, brand["handle"])
-        o = Path(tmp) / "captioned.mp4"
-        run(["ffmpeg", "-v", "error", "-y", "-i", str(cur_v), "-f", "concat", "-safe", "0", "-i", str(listing),
-             "-filter_complex", f"[1:v]format=rgba,fps={FPS}[c];[0:v][c]overlay=0:{top_y}:eof_action=pass[v]",
-             "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p",
-             "-c:a", "copy", str(o)])
-        cur_v = o
-        manifest_path.write_text(json.dumps({"size": [W, H], "handle": brand["handle"], "captions": manifest}),
-                                 encoding="utf-8")
 
     if retain and cfg.get("beat_sfx", True) and cfg.get("script") and (here / cfg["script"]).exists():
         script_text = (here / cfg["script"]).read_text(encoding="utf-8")

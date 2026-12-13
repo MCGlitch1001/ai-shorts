@@ -10,8 +10,6 @@
   "retention": {
     "archetype": "exploit_compact",
     "comment_catalyst": "understated_claim",
-    "handle": "",
-    "accent": "y",
     "bgm": "auto",
     "bgm_lufs": -22,
     "wpm": 165,

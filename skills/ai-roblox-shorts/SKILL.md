@@ -34,7 +34,7 @@ Read `references/retention.md` before stage 1. It changes the numbers, not the g
   in 6 beats with a mid-video reset, checked by `scripts/retention.py lint`;
 - a comment catalyst, and an optional signature gag that is never said;
 - calm voice at 165 words a minute with tight gaps; lo-fi bed at -22 LUFS under the voice at -14;
-- a defined frame-0 hook shot, average shot 1.6-2.2 s, overlays, 1-2 word pop-in captions at 63 % with the handle;
+- a defined frame-0 hook shot, average shot 1.6-2.2 s, overlays;
 - an anti-spoiler publish pack and a measured audit of the MP4.
 
 Switch it on with `projects/<name>/retention.json`. The nine stages below describe the classic style; projects without
@@ -138,7 +138,7 @@ While `lab/config.json` has `"self_improve": true`: write `lab/reports/<name>.md
 ## Rules that hold at every stage
 - Characters hold still between gestures; the camera supplies the life with a push-in on nearly every shot.
 - Faces swap on the word that motivates them; gestures start on a word.
-- The caption baseline is at 71 % of the frame height (retention format: centred at 63 %): keep faces in the upper 45 %.
+- The caption baseline is at 71 % of the frame height: keep faces in the upper 45 %.
 - Only two transitions exist: a hard cut and a whip pan.
 - Every claim you make to the user about quality comes from a file you rendered and looked at, or a number a script printed. If a check was skipped, say so.
 
@@ -164,5 +164,5 @@ While `lab/config.json` has `"self_improve": true`: write `lab/reports/<name>.md
 | `references/extending.md` | the story needs something the engine lacks; building a lesson into the engine |
 
 ## Tests
-From the skill folder: `python3 -m unittest discover -s tests`. The audio tests need numpy and ffmpeg, the caption
+From the skill folder: `python3 -m unittest discover -s tests`. The audio tests need numpy and ffmpeg, the overlay
 tests need Node; the rest needs only Python.

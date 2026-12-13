@@ -1,7 +1,6 @@
-// Retention format: 1-2 word pop-in captions at 63 % height with the @handle below, and the overlay primitives.
-// No imports, so the headless client, the Remotion composition and build-video.ts all share it (and Node can test it).
+// Retention format: the overlay primitives. No imports, so the headless client and the Remotion layer share it
+// (and Node can test it).
 
-export type RCaption = { w: string; f: number; a?: number; settled?: boolean }; // a = index of the accented word
 export type Overlay = {
   kind: "hud_flash" | "prohibited_badge" | "graphic_diagram" | "day_night_timelapse";
   f0: number;
@@ -18,34 +17,6 @@ export type Overlay = {
   days?: number;
 };
 
-export const CENTER_Y = 0.63;
-export const X_HEIGHT = 40; // at 960 px frame height
-const EM_PER_XHEIGHT = 1 / 0.548;
-const SHORT_WORDS = new Set("a an the to of in on is it at and or my so be as if you i we no".split(" "));
-const TWIST = new Set("but except until unless never free wrong instead zero only not".split(" "));
-const NUMERIC = /\d|^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty|hundred|thousand|million|half|double|triple|twice)$/;
-
-/** One word per caption; a short filler word rides with the next one. */
-export const retentionCaptions = (words: { w: string; t: number; end: number }[], fps: number, format: (w: string) => string): RCaption[] => {
-  const out: RCaption[] = [];
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i].w, low = w.toLowerCase().replace(/[^a-z]/g, "");
-    const next = words[i + 1];
-    const join = SHORT_WORDS.has(low) && !/[.?!,]$/.test(w) && next !== undefined && next.t - words[i].end < 0.2 && w.length + next.w.length <= 14;
-    const group = join ? [words[i], next] : [words[i]];
-    const at = i;
-    if (join) i++;
-    const shown = group.map((g) => format(g.w)).filter(Boolean);
-    if (!shown.length) continue;
-    const accent = shown.findIndex((s) => { const k = s.toLowerCase().replace(/[^a-z0-9]/g, ""); return TWIST.has(k) || NUMERIC.test(k); });
-    const prev = out.length ? out[out.length - 1].f : -1;
-    out.push({ w: shown.join(" "), f: at === 0 ? 0 : Math.max(prev + 1, Math.round((words[at].t - 0.06) * fps)), ...(accent >= 0 ? { a: accent } : {}) });
-  }
-  return out;
-};
-
-export const popScale = (framesSince: number) => (framesSince <= 0 ? 0.72 : framesSince === 1 ? 1.12 : 1);
-
 const text = (ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, fill: string) => {
   ctx.font = `700 ${size}px CaptionFont`;
   ctx.textAlign = "center";
@@ -56,33 +27,6 @@ const text = (ctx: CanvasRenderingContext2D, s: string, x: number, y: number, si
   ctx.strokeText(s, x, y);
   ctx.fillStyle = fill;
   ctx.fillText(s, x, y);
-};
-
-export const drawRetentionCaption = (ctx: CanvasRenderingContext2D, captions: RCaption[], frame: number, width: number, height: number, handle = "", accent = "#FFDE28") => {
-  const k = height / 960, cy = height * CENTER_Y;
-  let cap: RCaption | null = null;
-  for (const c of captions) if (c.f <= frame) cap = c; else break;
-  ctx.save();
-  if (cap) {
-    let size = X_HEIGHT * EM_PER_XHEIGHT * k * (cap.settled ? 1 : popScale(frame - cap.f));
-    ctx.font = `700 ${size}px CaptionFont`;
-    const words = cap.w.split(" ");
-    const full = ctx.measureText(cap.w).width, limit = width * 0.86;
-    if (full > limit) size *= limit / full;
-    ctx.font = `700 ${size}px CaptionFont`;
-    const space = ctx.measureText(" ").width, widths = words.map((w) => ctx.measureText(w).width);
-    let x = width / 2 - (widths.reduce((a, b) => a + b, 0) + space * (words.length - 1)) / 2;
-    words.forEach((w, i) => {
-      text(ctx, w, x + widths[i] / 2, cy, size, i === cap!.a ? accent : "#FCFCFC");
-      x += widths[i] + space;
-    });
-  }
-  if (handle) {
-    ctx.globalAlpha = 0.55;
-    text(ctx, handle, width / 2, cy + 52 * k, 24 * k, "#FFFFFF");
-    ctx.globalAlpha = 1;
-  }
-  ctx.restore();
 };
 
 const pop = (u: number) => (u >= 0.14 ? 1 : u < 0.07 ? 0.75 + (u / 0.07) * 0.35 : 1.1 - ((u - 0.07) / 0.07) * 0.1);

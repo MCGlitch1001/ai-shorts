@@ -1056,8 +1056,7 @@ def cmd_config(a: argparse.Namespace) -> int:
     if tts_updates:
         updates["tts"] = tts_updates
     brand = dict(load_skill_config().get("retention") or {})
-    for key, val in (("archetype", a.archetype), ("comment_catalyst", a.catalyst), ("handle", a.handle),
-                     ("bgm", a.bgm), ("accent", a.accent)):
+    for key, val in (("archetype", a.archetype), ("comment_catalyst", a.catalyst), ("bgm", a.bgm)):
         if val is not None:
             brand[key] = val
     if a.signature_gag is not None or a.gag_name is not None:
@@ -1208,8 +1207,6 @@ def build_parser() -> argparse.ArgumentParser:
     cf.add_argument("--reset", action="store_true", help="remove skill config.json")
     cf.add_argument("--archetype", choices=list(retention.ARCHETYPES), help="default archetype")
     cf.add_argument("--catalyst", choices=list(retention.CATALYSTS), help="default comment catalyst")
-    cf.add_argument("--handle", help="@handle watermark under the captions")
-    cf.add_argument("--accent", choices=list("wyargpo"), help="caption accent colour")
     cf.add_argument("--bgm", help="auto (generated loop), none, or an audio file")
     cf.add_argument("--signature-gag", choices=("on", "off"), help="the unspoken brand block palette")
     cf.add_argument("--gag-name", help="name of the gag (never to be said in a script)")

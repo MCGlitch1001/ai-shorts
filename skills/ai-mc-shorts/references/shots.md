@@ -142,8 +142,7 @@ These rules are measured on vertical Shorts (the `short` format). For a 16:9 lon
 
   Tell it through real gameplay, slow motion and replay angles instead.
 - A graphic lands **on its word or up to 0.25 s before it**, never after.
-- **Captions** (retention Shorts: 1-2 words popping in at 63 %, see `archetypes.md`): small, below the subject
-  (~60-64 % down), 1-3 words at a time, swapped instantly, Minecraft font,
+- **Captions**: small, below the subject (~60-64 % down), 1-3 words at a time, swapped instantly, Minecraft font,
   the key word in the colour code above.
 - Shaders make the cinematic moments look premium. Plain vanilla does not look cheap for normal gameplay.
   Spend the visible effort on the hook, the sets and the payoff, not everywhere: over-polish everywhere reads as fake.

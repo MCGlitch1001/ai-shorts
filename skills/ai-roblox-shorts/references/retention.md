@@ -11,9 +11,9 @@ projects. The stages and approval gates are the same.
 ## The project file
 Create it in stage 2, next to `script.txt`:
 ```json
-{ "archetype": "exploit_compact", "comment_catalyst": "understated_claim", "handle": "@you" }
+{ "archetype": "exploit_compact", "comment_catalyst": "understated_claim" }
 ```
-Studio-wide defaults (handle, accent colour, signature) live in `lab/config.json` under `"retention"`.
+Studio-wide defaults (archetype, catalyst, pace, signature) live in `lab/config.json` under `"retention"`.
 
 | archetype | The story is | Reset (the second surprise) |
 |---|---|---|
@@ -65,7 +65,6 @@ Everything in `story-format.md`, plus:
   "description": "what is huge or moving on frame 0" }`. Open bright unless the story needs night.
 - **Pacing:** average shot 1.6-2.2 s. A locked camera holds 3.2 s at most, a moving one 4.0 s.
 - **Variety:** alternate wide shots (camera 16 studs or more) and close-ups (within 8.5 studs).
-- **Faces:** keep the chin above 58 % of the frame height; captions sit higher than in the classic style.
 - **Overlays** on a shot, `"overlays": [...]`, each with optional `offset` and `dur` in seconds:
 
 | kind | Fields |
@@ -76,13 +75,14 @@ Everything in `story-format.md`, plus:
 | `day_night_timelapse` | `days` |
 
   A sped-up cutaway is just a shot: give it fast movement.
+  A diagram covers the top half of the frame, faces included: put it on a wide shot or a beat that needs no face.
 - **Signature gag** (off by default): `"signature_gag": {"enabled": true, "name": "...", "banned_words": [...]}` in
   `lab/config.json`. One odd thing that turns up in scene after scene (a `props` effect in the same unusual colour,
   say). Put `"signature": true` on those effects, in 3 shots or more. **Never say it, caption it or title it**; the
   linter rejects the words.
 
-Automatic: `build-video.ts` writes 1-2 word pop-in captions at 63 % with the handle below, an accent colour on
-numbers and twist words, a library sound where each beat starts, and a 6-frame tail in place of the silent hold.
+Captions are the same as in every other video. Automatic: `build-video.ts` adds a library sound where each beat starts,
+and a 6-frame tail in place of the silent hold.
 `pipeline.ts ... check` then runs `retention.py check`; fix every FAIL.
 
 Mix with the voice at -14 LUFS and a lo-fi loop at -22 LUFS (`--music <file>` for your own track, only one you have
@@ -93,7 +93,7 @@ the rights to; `--music none` for none):
 
 ## Stages 7 and 8: render, audit, publish
 `pipeline.ts ... render` audits the MP4 (48-65 s, average shot 2.4 s or less with nothing over 4 s uncut, -14 LUFS,
-no silence over 0.5 s, captions in the safe zone). To run it again:
+no silence over 0.5 s; safe-zone frames to look at). To run it again:
 ```
 .venv/bin/python scripts/qa_audit.py out/<name>.mp4 --final projects/<name>/final.json
 .venv/bin/python scripts/publish.py projects/<name>
@@ -108,6 +108,6 @@ you like and run it again to re-check (`--force` regenerates).
 Never copy the template over a studio. To add this format, compare the studio's `scripts/` and `src/` with the
 template's first, then copy what the studio has not changed: `scripts/` (`retention.py`, `publish.py`, `bgm.py`,
 `qa_audit.py`, `mix_audio.py`, `tighten_pauses.py`, `tts.py`, `voice_check.py`, `script_check.py`, `build-video.ts`,
-`preflight.ts`, `pipeline.ts`, `storyboard.ts`, `render-headless.ts`, `verify_final.py`) and `src/`
-(`headless/retentionText.ts`, `headless/client.ts`, `remotion/Captions.tsx`, `remotion/Final.tsx`). Merge by hand
+`pipeline.ts`, `storyboard.ts`, `render-headless.ts`) and `src/`
+(`headless/overlays.ts`, `headless/client.ts`, `remotion/Overlays.tsx`, `remotion/Final.tsx`). Merge by hand
 anything the studio has tuned. Leave `lab/`, `projects/` and `params/` alone.

@@ -250,9 +250,6 @@ async function main() {
           `window.__initReel(${JSON.stringify({
             shots,
             captions: props.captions ?? [],
-            style: props.style,
-            handle: props.handle,
-            accent: props.accent,
             overlays: props.overlays,
             width,
             height,
@@ -332,7 +329,8 @@ async function main() {
     } finally {
       cdp?.close();
       chrome.kill("SIGTERM");
-      fs.rmSync(userDataDir, { recursive: true, force: true });
+      // Chrome can still be writing its profile as it exits: retry, and never fail a finished render over temp files
+      try { fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch {}
     }
   }
   server.close();

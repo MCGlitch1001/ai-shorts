@@ -96,8 +96,6 @@ DEFAULTS: dict[str, Any] = {
     "archetype": "exploit_compact",
     "comment_catalyst": DEFAULT_CATALYST,
     "signature_gag": {"enabled": False, "name": "quartz standard", "palette": DEFAULT_GAG_PALETTE, "banned_words": []},
-    "handle": "",
-    "accent": "y",
     "bgm": "auto",          # "auto" (generated lo-fi loop), "none", or a path to your own audio file
     "bgm_lufs": -22.0,
     "wpm": WPM,

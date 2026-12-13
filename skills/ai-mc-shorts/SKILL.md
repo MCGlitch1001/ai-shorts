@@ -37,7 +37,7 @@ Read `references/archetypes.md` before writing. In short:
   optional signature gag (a block palette swap that is never mentioned).
 - **Picture:** average shot 1.6-2.2 s (static 3.2 s max), aerial, wide, close and HUD shots alternating, bright
   lighting, overlays driven from `storyboard.json`.
-- **Sound and text:** 165 words a minute, tight gaps, a lo-fi bed under the voice, 1-2 word pop-in captions at 63 %.
+- **Sound and text:** 165 words a minute, tight gaps, a lo-fi bed under the voice.
 - **Delivery:** an anti-spoiler publish pack and a measured post-render audit.
 
 `python3 mcs.py new <name> --no-retention` gives the older, faster style (also what wide videos use).
@@ -131,7 +131,7 @@ Rules for the loop:
 | Storyboard: make / validate | `python3 mcs.py storyboard [--force]` / `storyboard --check` |
 | Publish pack / post-render audit | `python3 mcs.py publish [--force]` / `audit` |
 | Dry run of all 4 archetypes (no game) | `python3 mcs.py dryrun [--out <folder>]` |
-| Brand settings | `python3 mcs.py config [--archetype <id>] [--catalyst <id>] [--handle @you] [--accent y] [--bgm auto\|none\|<file>] [--signature-gag on\|off] [--gag-name <name>]` |
+| Brand settings | `python3 mcs.py config [--archetype <id>] [--catalyst <id>] [--bgm auto\|none\|<file>] [--signature-gag on\|off] [--gag-name <name>]` |
 | Starting plan / edit.json | `python3 mcs.py template plan <scene> --write` / `python3 mcs.py template edit --write` |
 | Check / set up the machine | `python3 mcs.py doctor` / `python3 mcs.py setup [--headless] [--no-shaders] [--whisper] [--tts <provider>]` |
 | View / update skill config | `python3 mcs.py config [--show] [--headless\|--no-headless] [--tts <provider>] [--voice <id>]` |
@@ -178,8 +178,8 @@ few minutes; the rest needs only Python.
   `cameras` (`frame` + optional `"preset": "hero_hook|two_shot|over_shoulder|orbit_reveal|top_down"`, `move` +
   `"subject"`, `keys`, `pos` + `look`, or `pov`), `export` (`{"width", "height", "fps": 30, "shaders": true,
   "timeOfDay": 1000}`; the size comes from `format` and shaders default on when left out).
-- **Retention keys** in `edit.json` (written by the storyboard compiler): `"retention": true`, `handle`, `accent`,
-  `bgm`, `bgm_lufs`, `beat_sfx`, `"captions": {"style": "retention"}`, shot `zoom`, and the overlay kinds `hud_flash`,
+- **Retention keys** in `edit.json` (written by the storyboard compiler): `"retention": true`,
+  `bgm`, `bgm_lufs`, `beat_sfx`, shot `zoom`, and the overlay kinds `hud_flash`,
   `prohibited_badge`, `graphic_diagram`, `cutaway_timelapse`, `day_night_timelapse` in `graphics`.
 - **Edit** (`edit.json`): `format`, `voice`, `script`, `words`, `out`, `scenes` (`"scenes"` in a project), `shots`
   (`[{"at": 0 | "phrase[#N]", "src": "scene/camera", "start": 0 | "event[+-sec]" | "column@event", "band", "whip",

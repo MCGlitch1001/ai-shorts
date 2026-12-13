@@ -39,7 +39,7 @@ Fix what fails first. Say what you checked.
 - [ ] The ending shows the character or the punchline, and the last frame IS the punchline.
 
 ## Retention Shorts only
-- [ ] `python3 mcs.py audit <project>` passes and `<out>_safezone.png` shows every caption clear of the app buttons.
+- [ ] `python3 mcs.py audit <project>` passes and `<out>_safezone.png` shows the captions and graphics clear of the app buttons.
 - [ ] The reset beat is a real second surprise, and the signature gag (if on) is never said or captioned.
 - [ ] `publish_pack.json` passes: nothing after Act 1 is given away.
 

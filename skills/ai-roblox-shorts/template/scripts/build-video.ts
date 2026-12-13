@@ -23,7 +23,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { shotsFile } from "../src/schema/shots";
 import { runPreflight } from "./preflight";
-import { retentionCaptions } from "../src/headless/retentionText";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: npx tsx scripts/build-video.ts projects/<name>"); process.exit(1); }
@@ -31,9 +30,8 @@ const story = JSON.parse(fs.readFileSync(path.join(dir, "story.json"), "utf8"));
 const { words, speech_end } = JSON.parse(fs.readFileSync(path.join(dir, "words.json"), "utf8")) as { speech_end: number; words: { w: string; t: number; end: number }[] };
 // projects/<name>/retention.json switches on the retention format (references/retention.md)
 const readJson = (p: string) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : undefined);
-const project = readJson(path.join(dir, "retention.json"));
-const brand = project ? { handle: "", accent: "#FFDE28", ...(readJson("lab/config.json")?.retention ?? {}), ...project } : undefined;
-const FPS = 30, HOLD = story.endHoldFrames ?? (brand ? 6 : 32); // classic: 1.08 s of silent picture, as on the reference
+const retention = readJson(path.join(dir, "retention.json"));
+const FPS = 30, HOLD = story.endHoldFrames ?? (retention ? 6 : 32); // classic: 1.08 s of silent picture, as on the reference
 const SOUNDS = ["hit", "whoosh"];
 const checkWord = (i: number) => { if (!Number.isInteger(i) || i < 0 || i >= words.length) throw new Error(`word index ${i} out of range (0..${words.length - 1})`); };
 const frameOf = (i: number) => { checkWord(i); return Math.round(words[i].t * FPS); };
@@ -48,8 +46,7 @@ const captionText = (spoken: string) => {
   if (low === "i" || low.startsWith("i'")) return "I" + low.slice(1);
   return low;
 };
-const captions: { w: string; f: number; a?: number }[] = brand ? retentionCaptions(words, FPS, captionText)
-  : words.map((w, i) => ({ w: captionText(w.w), f: frameOf(i) })).filter((c) => c.w);
+const captions = words.map((w, i) => ({ w: captionText(w.w), f: frameOf(i) })).filter((c) => c.w);
 if (captions.length && captions[0].f > 0) captions[0].f = Math.min(captions[0].f, 2); // nothing blank at the start
 
 // caption-only sound words sit in the pause after a spoken word
@@ -121,7 +118,7 @@ const shots = story.shots.map((s: any, i: number) => {
 });
 // retention: a sound where each beat starts (script.txt paragraphs are the beats)
 const scriptPath = path.join(dir, "script.txt");
-if (brand && fs.existsSync(scriptPath)) {
+if (retention && fs.existsSync(scriptPath)) {
   const beats = fs.readFileSync(scriptPath, "utf8").trim().split(/\n[ \t]*\n/).filter((p) => p.trim());
   const cueSounds = ["", "click", "transition", "pop_b", "pop_c", "pop_soft"];
   let at = 0;
@@ -136,12 +133,12 @@ const cast = fs.existsSync(castPath) ? JSON.parse(fs.readFileSync(castPath, "utf
 const file = shotsFile.parse({ fps: FPS, width: story.width ?? 720, height: story.height ?? 960, shots, cast });
 for (const s of file.shots) for (const a of s.actors) if (cast && !cast[a.character]) throw new Error(`shot ${s.id}: character "${a.character}" is not in cast.json (${Object.keys(cast).join(", ")})`);
 fs.writeFileSync(path.join(dir, "final.json"), JSON.stringify({ shots: file, captions, audio: story.audio,
-  ...(brand ? { style: "retention", handle: brand.handle, accent: brand.accent, overlays } : {}) }, null, 1));
+  ...(retention ? { overlays } : {}) }, null, 1));
 sounds.sort((a, b) => a.t - b.t);
 fs.writeFileSync(path.join(dir, "sounds.json"), JSON.stringify(sounds, null, 1));
 const lens = shots.map((s: any) => s.frames / FPS);
 console.log(`${shots.length} shots, ${captions.length} captions, ${sounds.length} sounds, ${total} frames (${(total / FPS).toFixed(2)} s); shot lengths ${lens.map((x: number) => x.toFixed(2)).join(", ")} s; mean ${(lens.reduce((a: number, b: number) => a + b, 0) / lens.length).toFixed(2)} s`);
-const preflight = runPreflight(file, brand ? 0.58 : 0.62); // retention captions sit higher
+const preflight = runPreflight(file);
 if (preflight.length) {
   console.warn(`preflight: ${preflight.length} warning(s):`);
   for (const w of preflight) console.warn(`  - shot ${w.shotId} (${w.code}): ${w.message}`);

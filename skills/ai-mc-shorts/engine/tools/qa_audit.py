@@ -4,8 +4,8 @@
   python3 engine/tools/qa_audit.py short.mp4 [--voice voice.wav] [--strict]
 
 Checks: duration 48-65 s (target 55-62), average shot <= 2.4 s with no stretch over 4.0 s without a cut, loudness
-about -14 LUFS with no silence over 0.5 s, and captions inside the safe zone (frames saved to <out>_safezone.png).
-Writes <out>_audit.json. Reads <out>_fx.json and <out>_captions.json when edit.py left them.
+about -14 LUFS with no silence over 0.5 s. Frames with the safe zone drawn on them go to <out>_safezone.png.
+Writes <out>_audit.json. Reads <out>_fx.json when edit.py left it.
 """
 from __future__ import annotations
 
@@ -92,11 +92,11 @@ def _sidecar(video: Path, suffix: str) -> Any:
         return None
 
 
-def safe_zone_sheet(video: Path, times: list[float], out: Path, size: tuple) -> bool:
-    """Frames at caption times with the safe zone drawn on them, side by side."""
-    vw, vh = size
-    x, y = int(vw * SAFE[0]), int(vh * SAFE[1])
-    box = f"drawbox=x={x}:y={y}:w={int(vw * SAFE[2]) - x}:h={int(vh * SAFE[3]) - y}:color=lime@0.9:t=5,scale=270:-2"
+def safe_zone_sheet(video: Path, times: list[float], out: Path) -> bool:
+    """Frames at *times* with the safe zone drawn on them, side by side."""
+    left, top, right, bottom = SAFE
+    box = (f"drawbox=x=iw*{left}:y=ih*{top}:w=iw*{right - left:.2f}:h=ih*{bottom - top:.2f}:color=lime@0.9:t=5,"
+           "scale=270:-2")
     cmd = ["ffmpeg", "-v", "error", "-y"]
     for t in times:
         cmd += ["-ss", f"{t:.3f}", "-i", str(video)]
@@ -105,17 +105,6 @@ def safe_zone_sheet(video: Path, times: list[float], out: Path, size: tuple) -> 
     tail = f"{joined}hstack={len(times)}[o]" if len(times) > 1 else "[f0]null[o]"
     r = _run(cmd + ["-filter_complex", ";".join(parts + [tail]), "-map", "[o]", "-frames:v", "1", str(out)])
     return r.returncode == 0 and out.exists()
-
-
-def caption_visible(video: Path, t: float, box: list) -> bool:
-    """True if the box holds both near-white letters and near-black outline."""
-    x, y, w, h = box
-    r = _run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1", "-vf",
-              f"crop={w}:{h}:{x}:{y},format=gray", "-f", "rawvideo", "-"])
-    px = r.stdout
-    if not px:
-        return False
-    return sum(1 for p in px if p > 185) / len(px) > 0.05 and sum(1 for p in px if p < 50) / len(px) > 0.08
 
 
 def audit(video: Path, voice: Optional[Path] = None) -> dict[str, Any]:
@@ -163,26 +152,12 @@ def audit(video: Path, voice: Optional[Path] = None) -> dict[str, Any]:
                 add("FAIL", "silence", f"{name}: {len(long_ones)} silence(s) over {SILENCE_MAX} s "
                     f"(longest {max(long_ones):.2f} s)")
 
-    manifest = _sidecar(video, "_captions.json")
-    if not manifest or not manifest.get("captions"):
-        add("FAIL", "captions", "no caption manifest (<out>_captions.json): render with retention captions")
+    # frames with the safe zone drawn on them, to look at by eye
+    sheet = video.with_name(video.stem + "_safezone.png")
+    if safe_zone_sheet(video, [seconds * f for f in (0.05, 0.3, 0.5, 0.7, 0.95)], sheet):
+        metrics["safe_zone_frames"] = str(sheet)
     else:
-        vw, vh = manifest["size"]
-        caps = [c for c in manifest["captions"] if c.get("box")]
-        outside = [c for c in caps if c["box"][0] < vw * SAFE[0] or c["box"][1] < vh * SAFE[1]
-                   or c["box"][0] + c["box"][2] > vw * SAFE[2] or c["box"][1] + c["box"][3] > vh * SAFE[3]]
-        if outside:
-            add("FAIL", "safe_zone", f"{len(outside)} captions leave the safe zone, first: \"{outside[0]['text']}\"")
-        picks = [caps[int(len(caps) * f)] for f in (0.0, 0.25, 0.5, 0.75, 0.97)] if caps else []
-        times = [(c["t0"] + c["t1"]) / 2 for c in picks]
-        hidden = [c["text"] for c, t in zip(picks, times) if not caption_visible(video, t, c["box"])]
-        if hidden:
-            add("FAIL", "caption_missing", f"caption not visible in the render: {', '.join(hidden)}")
-        sheet = video.with_name(video.stem + "_safezone.png")
-        if times and safe_zone_sheet(video, times, sheet, (vw, vh)):
-            metrics["safe_zone_frames"] = str(sheet)
-        else:
-            add("FAIL", "safe_zone", "couldn't make the verification frames")
+        add("WARN", "safe_zone", "couldn't make the verification frames")
 
     report = {"video": str(video), "ok": not any(i["level"] == "FAIL" for i in issues), "issues": issues,
               "metrics": metrics}

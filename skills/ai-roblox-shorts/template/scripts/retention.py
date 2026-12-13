@@ -97,8 +97,6 @@ DEFAULTS: dict[str, Any] = {
     "comment_catalyst": DEFAULT_CATALYST,
     # a running visual joke that is never said: put "signature": true on the vfx that show it (3 shots or more)
     "signature_gag": {"enabled": False, "name": "", "banned_words": []},
-    "handle": "",
-    "accent": "#FFDE28",
     "wpm": WPM,
 }
 

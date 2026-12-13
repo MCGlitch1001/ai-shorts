@@ -1,4 +1,4 @@
-"""Overlay composition, captions, the QA audit, and one full render of a retention Short from synthetic footage."""
+"""Overlay composition, the original captions, the QA audit, and one full render of a retention Short from synthetic footage."""
 import json
 import shutil
 import subprocess
@@ -9,7 +9,6 @@ from pathlib import Path
 
 from helpers import SKILL, TOOLS, example, fake_project
 
-import captions
 import overlays
 import qa_audit
 import storyboard
@@ -26,15 +25,6 @@ def fake_text(string, color, scale):
     img = Image.new("RGBA", (max(1, len(string) * 6 * scale), 8 * scale))
     ImageDraw.Draw(img).rectangle((0, 0, img.width - 1, img.height - 1), fill=(*overlays.COLORS[color], 255))
     return img
-
-
-def fake_sheet():
-    sheet = Image.new("RGBA", (128, 128))
-    draw = ImageDraw.Draw(sheet)
-    for code in range(33, 127):
-        x, y = (code % 16) * 8, (code // 16) * 8
-        draw.rectangle((x, y, x + 4, y + 6), fill=(255, 255, 255, 255))
-    return sheet
 
 
 SPECS = [
@@ -69,26 +59,10 @@ class OverlayTest(unittest.TestCase):
         self.assertTrue(overlays.validate({"kind": "cutaway_timelapse", "src": "x"}))
 
 
-@unittest.skipUnless(Image, "needs Pillow")
 class CaptionTest(unittest.TestCase):
-    def test_one_or_two_words_with_one_accent(self):
-        words = storyboard.estimate_words(example())
-        caps = captions.timed(words, words[-1]["t1"])
-        self.assertLessEqual(max(len(c["words"]) for c in caps), 2)
-        self.assertTrue(all(sum(c != "w" for _, c in cap["words"]) <= 1 for cap in caps))
-        self.assertIn(("TWELVE", "y"), [w for c in caps for w in c["words"]])
-
-    def test_track_sits_at_63_percent_inside_the_safe_zone(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            caps = [{"t0": 0.0, "t1": 0.5, "words": [("LAVA", "w")]}]
-            listing, top, manifest = captions.build_track(
-                caps, 1.0, (1080, 1920), Path(tmp), lambda w, s: captions.blocky(fake_sheet(), w, s), "@me")
-            x, y, w, h = manifest[0]["box"]
-            self.assertAlmostEqual((y + h / 2) / 1920, 0.63, delta=0.01)
-            self.assertLess((y + h) / 1920, qa_audit.SAFE[3])
-            self.assertIn("duration", listing.read_text())
-            strip = Image.open(Path(tmp) / "blank.png")
-            self.assertGreater(strip.getbbox()[1], h)   # the watermark alone, below the caption
+    def test_retention_shorts_use_the_original_captions(self):
+        cfg = storyboard.compile_edit(storyboard.generate(example(), "exploit_compact"))
+        self.assertEqual(cfg["captions"], {"style": "minecraft", "keywords": {}})
 
 
 class AuditLogicTest(unittest.TestCase):
@@ -108,7 +82,7 @@ class AuditLogicTest(unittest.TestCase):
             report = qa_audit.audit(video)
             found = {i["code"] for i in report["issues"] if i["level"] == "FAIL"}
             self.assertFalse(report["ok"])
-            self.assertTrue({"duration", "dead_zone", "loudness", "silence", "captions"} <= found, found)
+            self.assertTrue({"duration", "dead_zone", "loudness", "silence"} <= found, found)
 
 
 @unittest.skipUnless(READY, "needs Pillow and ffmpeg")
@@ -124,7 +98,6 @@ class RenderTest(unittest.TestCase):
                 board["shots"][n]["overlays"] = [dict(spec)]
             fake_project(folder, script, board)
             cfg = storyboard.compile_edit(board)
-            cfg["handle"] = "@testhandle"
             (folder / "edit.json").write_text(json.dumps(cfg))
             r = subprocess.run([sys.executable, str(TOOLS / "edit.py"), str(folder / "edit.json")],
                                capture_output=True, text=True, cwd=str(SKILL))

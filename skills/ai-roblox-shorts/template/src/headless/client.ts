@@ -1,7 +1,7 @@
 // Standalone headless browser client for rendering Engine + Captions without Remotion/React.
 import { Engine } from "../engine/Engine";
 import "../engine/programs";
-import { drawOverlays, drawRetentionCaption, type Overlay } from "./retentionText";
+import { drawOverlays, type Overlay } from "./overlays";
 
 export type Caption = { w: string; f: number };
 
@@ -16,10 +16,7 @@ interface InitPayload {
   scale: number;
   draft: boolean;
   fontUrl: string;
-  style?: string; // "retention": pop-in captions at 63 % and overlays
-  handle?: string;
-  accent?: string;
-  overlays?: Overlay[];
+  overlays?: Overlay[]; // retention format
 }
 
 let engine: Engine | null = null;
@@ -30,7 +27,7 @@ let captionsList: Caption[] = [];
 let frameW = 720;
 let frameH = 960;
 let fontLoaded = false;
-let retention: Pick<InitPayload, "style" | "handle" | "accent" | "overlays"> = {};
+let overlayList: Overlay[] = [];
 
 async function ensureFont(fontUrl: string): Promise<void> {
   if (fontLoaded) return;
@@ -91,7 +88,7 @@ window.__initReel = async (payload: InitPayload) => {
   frameW = payload.width;
   frameH = payload.height;
   captionsList = payload.captions ?? [];
-  retention = { style: payload.style, handle: payload.handle, accent: payload.accent, overlays: payload.overlays };
+  overlayList = payload.overlays ?? [];
 
   glCanvas = document.createElement("canvas");
   outCanvas = document.createElement("canvas");
@@ -115,10 +112,8 @@ window.__renderFrame = (frame: number, mime = "image/jpeg", quality = 0.95) => {
     outCtx.drawImage(glCanvas, 0, 0, frameW, frameH);
   }
   outCtx.globalAlpha = 1;
-  if (retention.style === "retention") {
-    drawOverlays(outCtx, retention.overlays ?? [], frame, frameW, frameH);
-    drawRetentionCaption(outCtx, captionsList, frame, frameW, frameH, retention.handle, retention.accent);
-  } else drawCaption(outCtx, frame);
+  drawOverlays(outCtx, overlayList, frame, frameW, frameH);
+  drawCaption(outCtx, frame);
   return outCanvas.toDataURL(mime, quality);
 };
 

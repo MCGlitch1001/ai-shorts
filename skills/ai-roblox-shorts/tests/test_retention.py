@@ -88,10 +88,10 @@ class LintTest(unittest.TestCase):
             studio, project = Path(tmp), Path(tmp) / "p"
             (studio / "lab").mkdir()
             project.mkdir()
-            (studio / "lab" / "config.json").write_text(json.dumps({"retention": {"handle": "@studio", "wpm": 170}}))
-            (project / "retention.json").write_text(json.dumps({"archetype": "update_news", "handle": "@video"}))
+            (studio / "lab" / "config.json").write_text(json.dumps({"retention": {"archetype": "two_in_one_hack", "wpm": 170}}))
+            (project / "retention.json").write_text(json.dumps({"archetype": "update_news"}))
             c = retention.load_config(project, studio)
-            self.assertEqual((c["archetype"], c["handle"], c["wpm"]), ("update_news", "@video", 170))
+            self.assertEqual((c["archetype"], c["wpm"]), ("update_news", 170))
 
     def test_script_check_uses_the_retention_rules(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -144,9 +144,9 @@ class PublishTest(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
-class TextModuleTest(unittest.TestCase):
-    def test_captions_and_overlays(self):
-        r = subprocess.run(["node", str(Path(__file__).parent / "text_module.mjs")], capture_output=True, text=True)
+class OverlayModuleTest(unittest.TestCase):
+    def test_overlays_draw_and_end(self):
+        r = subprocess.run(["node", str(Path(__file__).parent / "overlay_module.mjs")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
@@ -207,7 +207,6 @@ class AudioTest(unittest.TestCase):
 
     def test_audit_reads_final_json(self):
         story, final = story_and_final(shots=32)
-        final.update(style="retention", captions=[{"w": "nobody", "f": i * 30} for i in range(57)])
         (self.dir / "final.json").write_text(json.dumps(final))
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=gray:s=720x960:r=30:d=57.6",
                         "-f", "lavfi", "-i", "sine=d=57.6", "-shortest", str(self.dir / "v.mp4")], check=True)
@@ -215,9 +214,8 @@ class AudioTest(unittest.TestCase):
         report = json.loads((self.dir / "v_audit.json").read_text())
         found = codes(report["issues"])
         self.assertNotIn("safe_zone", found)
-        self.assertNotIn("captions", found)
-        self.assertIn("caption_missing", found)                 # a grey video shows no captions
         self.assertNotIn("duration", found)
+        self.assertTrue((self.dir / "v_safezone.png").exists())
 
 
 if __name__ == "__main__":

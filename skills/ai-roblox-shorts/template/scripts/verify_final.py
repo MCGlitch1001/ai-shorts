@@ -17,9 +17,7 @@ while True:
 n = len(frames); H, W = frames[0].shape[:2]
 print(f"video: {W}x{H}, {fps:.0f} fps, {n} frames ({n / fps:.2f} s)")
 # caption glyph mask per frame: near-white pixels in the caption band
-retention = fin.get("style") == "retention"      # captions at 63 %, sometimes yellow (no blue)
-top, bottom = (0.595, 0.665) if retention else (0.655, 0.735)
-band = lambda f: (f[int(H * top):int(H * bottom), int(W * 0.1):int(W * 0.9), 1 if retention else 0:].min(axis=2) > (225 if retention else 236))
+band = lambda f: (f[int(H * 0.655):int(H * 0.735), int(W * 0.1):int(W * 0.9)].min(axis=2) > 236)
 masks = [band(f) for f in frames]
 blank = [i for i, m in enumerate(masks) if m.sum() < 150 and i >= fin["captions"][0]["f"]]
 change = [i for i in range(1, n) if (masks[i] ^ masks[i - 1]).sum() > 0.25 * max(masks[i].sum(), masks[i - 1].sum(), 1)]
