@@ -18,6 +18,7 @@ Made so ANY AI agent (big or small) can follow it: after every step, run `next` 
   python3 mcs.py edit [<project>] [--check]           edit.json -> the finished video
   python3 mcs.py qa [<project>]                       the sanity checks again on the scenes and the video
   python3 mcs.py stop                                 close the game
+  python3 mcs.py update [--check]                     get the newest version of this skill from git
 
 Retention Shorts (the default for new vertical projects; --no-retention for the older style):
   python3 mcs.py new <name> [--archetype exploit_compact|update_news|two_in_one_hack|iterative_discovery]
@@ -1291,6 +1292,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] in ("doctor", "stop", "status"):
         return passthrough("scene.py", argv[0], argv[1:])
+    if argv and argv[0] == "update":
+        import update
+        return update.main(argv[1:])
     ap = build_parser()
     if argv and argv[0] == "setup":
         a, extra = ap.parse_known_args(argv)

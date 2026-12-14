@@ -35,6 +35,20 @@ Install ai-roblox-shorts from https://github.com/MCGlitch1001/ai-shorts.git into
 
 ---
 
+## Update
+
+Ask your agent to "update the ai-mc-shorts skill" (or `ai-roblox-shorts`), or run this in the skill's folder:
+
+```bash
+python3 update.py
+```
+
+It gets the newest version from this repository. Your settings, projects and downloads are left alone, and a file you edited is copied to `.update-backup/` before it is replaced. `--check` only says what would change. It needs `git`. Don't update while a video is rendering.
+
+An install from before `update.py` existed has no updater yet: ask your agent to "update my installed skills from https://github.com/MCGlitch1001/ai-shorts.git using each skill's update.py". Inside a clone of this repository, use `git pull` instead.
+
+---
+
 ## What's Included
 
 | Skill | What it builds | Scratch / Studio Folder |

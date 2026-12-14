@@ -143,6 +143,10 @@ While `lab/config.json` has `"self_improve": true`: write `lab/reports/<name>.md
 - Only two transitions exist: a hard cut and a whip pan.
 - Every claim you make to the user about quality comes from a file you rendered and looked at, or a number a script printed. If a check was skipped, say so.
 
+## Updating this skill
+
+Only when the user asks: `python3 update.py --check` says what is new, `python3 update.py` installs it (run in this skill's folder). The user's own files are left alone, and a file they edited is copied to `.update-backup/` first. A studio that already exists keeps its own copy of the engine.
+
 ## What this skill cannot do
 - 9 sets and 8 lighting looks exist (`references/catalogue.md`); a story has to be staged in those or the engine extended (`references/extending.md`).
 - Three looks are calibrated against the target; the others may need per-shot `lookOverrides`.

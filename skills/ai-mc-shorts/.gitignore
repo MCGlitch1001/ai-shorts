@@ -1,0 +1,5 @@
+# made on your computer, never part of the skill
+.update-backup/
+__pycache__/
+config.json
+slot*/

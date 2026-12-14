@@ -149,6 +149,7 @@ Rules for the loop:
 | Script check / voice / plan check | `python3 mcs.py script` / `voice [--voice ID --speed 1.1 --wpm 165]` / `check` |
 | Preview / film / edit / QA | `python3 mcs.py preview` / `film [scene ...]` / `edit [--check]` / `qa` |
 | Close the game | `python3 mcs.py stop` |
+| Update this skill (only when the user asks; not during a render) | `python3 mcs.py update [--check]` |
 
 The `mcs.py` commands take the project folder as their first argument, or use the current folder when it holds a
 `project.json`. Underneath they call the engine tools, which you can also run directly:
