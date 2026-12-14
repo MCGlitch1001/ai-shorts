@@ -39,8 +39,18 @@ python3 tools/scene.py run plans/clip02.json  # record + export cameras + frames
   own Minecraft Java Edition.
 - The game runs in **watch-folder mode**: `scene.py` copies each plan into `run/scene-engine/inbox/`, waits for
   `run/scene-engine/out/<name>/status.json`, checks the timing, and copies the results to `out/<name>/`.
-- It keeps the computer awake while the game is open, and never runs two games at once (a lock file, `run/.game-lock`, or
-  `$GAME_LOCK`).
+- It keeps the computer awake while the game is open.
+- Run as many commands at once as you need, with nothing to add to them. Each takes a free game slot: slot 1 is this
+  folder, slots 2, 3, ... are `../slot2/engine/`, `../slot3/engine/`, ..., copies of the game project made when first
+  needed (git-ignored, about 1 GB each). Don't run two commands on the same project folder at once.
+- Games start one after another, and another one only starts when there is memory for it (4 GB, `$SCENE_GAME_GB`).
+  Each game can use 4 GB, so more renders at once also means each runs slower.
+- If the computer runs short of memory (under 7% or 1 GB available, `$SCENE_LOW_MEMORY_GB`), only the newest render
+  closes its game. It waits for room, then redoes the step it was on. If that is not enough, the next newest follows
+  45 seconds later. The last render is never closed. Games left open with `--keep-open` are closed first.
+- `$SCENE_MAX_RENDERS` caps how many run at once (the rest wait). `$GAME_LOCK` goes back to one game at a time.
+- `status` shows the memory left and every slot. `stop` closes open games that aren't rendering; `stop --all` stops
+  renders too.
 - On first launch the mod sets its own game settings: keeps running in the background, speakers muted (exports still
   carry game sound), first-launch screen skipped.
 - While a scene records or exports, the game window ignores the keyboard and mouse, so clicking or typing in it by

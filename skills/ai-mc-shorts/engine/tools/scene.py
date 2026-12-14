@@ -31,7 +31,10 @@ How it works: the game runs the mod in watch-folder mode. This script copies eac
 run/scene-engine/inbox/, waits for run/scene-engine/out/<name>/status.json to say "done" or "failed", checks the
 timing, and copies the results to out/<name>/. The game is started with the project's own Gradle ("dev run"): it
 downloads Minecraft by itself the first time (about 1 GB with the build tools) and needs no launcher.
-Never runs two games at once: it holds a lock file while the game is open (run/.game-lock, or $GAME_LOCK).
+Any number of commands can run at once: each takes a game slot (this folder, ../slot2/engine, ../slot3/engine, ...)
+with its own lock file. Games start one after another, each only when there is memory for it. If memory runs out, the
+newest render closes its game, waits, and starts that step again; the others carry on. `stop` leaves a rendering slot
+alone (`stop --all` stops it too). $SCENE_MAX_RENDERS caps how many run at once; $GAME_LOCK: one game at a time.
 On Windows, type `python` where this says `python3`.
 """
 import argparse
@@ -53,6 +56,7 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import formats  # noqa: E402  (tools/formats.py: the video formats, standard library only)
+import machine  # noqa: E402
 import progress  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -66,6 +70,9 @@ LOCK = Path(os.environ.get("GAME_LOCK") or RUN / ".game-lock")
 FLASHBACK_TESTED = "0.43.6"          # the Flashback version this engine was tested with
 UA = {"User-Agent": "scene-engine-setup"}
 MARK = f"scene.home={ROOT}"          # the game process carries this (build.gradle), so we can find it
+# Renders run side by side: each takes a "game slot", an engine folder with its own game, inbox and lock.
+# Slot 1 is this folder. Slots 2, 3, ... are copies of the game project, made when first needed. ($GAME_LOCK: one slot.)
+GAME_DIR = ROOT
 WIN = os.name == "nt"
 LINUX = platform.system() == "Linux"
 EXE = ".exe" if WIN else ""
@@ -830,7 +837,7 @@ def release_lock():
 def gradle_cmd():
     """The project's Gradle wrapper. Windows: gradlew.bat through cmd, run in the engine folder (cwd), so a path with
     spaces never goes through cmd's quoting. Linux/macOS: ./gradlew."""
-    return ["cmd", "/c", "gradlew.bat"] if WIN else [str(ROOT / "gradlew")]
+    return ["cmd", "/c", "gradlew.bat"] if WIN else [str(GAME_DIR / "gradlew")]
 
 
 def new_group():
@@ -880,23 +887,37 @@ def start(args=None, quiet=False, username="Actor", looks="", shaders=False, hea
     if not j or not flashback_jar():
         raise SystemExit(f"not set up yet: run `{PYCMD} tools/scene.py setup` first")
     if not WIN:
-        gw = ROOT / "gradlew"
+        gw = GAME_DIR / "gradlew"
         if gw.exists() and not os.access(gw, os.X_OK):
             os.chmod(gw, gw.stat().st_mode | 0o111)
-    take_lock(getattr(args, "wait_lock", 0) or 0)
     INBOX.mkdir(parents=True, exist_ok=True)
     cmd, env = _build_launch_cmd_and_env(j, username, headless=use_headless)
+    while True:
+        take_lock(getattr(args, "wait_lock", 0) or 0)
+        turn = launch_turn()
+        try:
+            if launch(cmd, env, want):
+                return
+        finally:
+            turn.close()
+        say("game: memory is running out: this render stops and waits its turn, the others carry on")
+        stop(None, hard=True)
+
+
+def launch(cmd, env, want):
+    """Boot the game and wait until it takes plans. False: it has to give its memory back and try later."""
+    state_file = ENGINE / "game.json"
     gradle_home = Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")
     first = not (gradle_home / "caches" / "fabric-loom" / props()["minecraft_version"]).is_dir()
     mode_note = " [headless xvfb]" if (LINUX and cmd[0] == "xvfb-run") else ""
     say(f"game: starting{mode_note}" + (" (this first start downloads Minecraft and the build tools: a few minutes)" if first else "") + " ...")
     log = open(GAME_LOG, "w")
     use_looks_pack()
-    set_shaders(shaders)
+    set_shaders(want["shaders"])
     ENGINE.mkdir(parents=True, exist_ok=True)
     state_file.write_text(json.dumps(want))
     GAME_PID.unlink(missing_ok=True)
-    p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log,
+    p = subprocess.Popen(cmd, cwd=GAME_DIR, env=env, stdout=log,
                          stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **new_group())
     (ENGINE / "gradle.pid").write_text(str(p.pid))
     keep_awake(p.pid)   # the computer must not sleep while the game runs
@@ -906,14 +927,19 @@ def start(args=None, quiet=False, username="Actor", looks="", shaders=False, hea
         text = GAME_LOG.read_text(errors="ignore")
         if "SceneEngine: watching" in text:
             say(f"game: ready after {time.time() - t0:.0f} s")
-            return
+            return True
+        if must_shed():
+            return False
         fatal = next((m for m in ("BUILD FAILED", "Incompatible mods found", "Mod resolution failed", "Could not execute entrypoint",
                                   "---- Minecraft Crash Report", "Exception in thread \"main\"") if m in text), None)
+        short = bool(fatal or p.poll() is not None) and not room_for_game()   # asked while it still holds memory
         if fatal and p.poll() is None:   # the game shows an error window and would wait there forever
             for pid in game_pids():
                 kill(pid, hard=True)
             kill(p.pid, tree=True)
         if p.poll() is not None or fatal:
+            if short:   # other games took the memory this one needed to boot
+                return False
             release_lock()
             tail = "\n".join(text.splitlines()[-25:])
             raise SystemExit(f"game: failed to start. Last lines of {GAME_LOG}:\n{tail}")
@@ -922,8 +948,17 @@ def start(args=None, quiet=False, username="Actor", looks="", shaders=False, hea
             raise SystemExit(f"game: not ready after 30 minutes, see {GAME_LOG}")
 
 
-def stop(_args=None):
-    if game_running():
+def start_cmd(args):
+    claim_slot()
+    start(args)
+
+
+def stop(_args=None, hard=False):
+    """Close this slot's game. hard: don't ask it to quit first (memory is needed back now)."""
+    if hard:
+        for pid in game_pids():
+            kill(pid, hard=True)
+    elif game_running():
         INBOX.mkdir(parents=True, exist_ok=True)
         (INBOX / "QUIT").write_text("")
         t0 = time.time()
@@ -948,7 +983,269 @@ def stop(_args=None):
     say("game: stopped")
 
 
+# ------------------------------------------------------------------ game slots
+_CLAIMS = []   # open files whose OS lock says "this process is using the slot"; freed when the process ends
+
+
+def use_slot(folder):
+    """Point every game path at this engine folder."""
+    global GAME_DIR, RUN, ENGINE, INBOX, GAME_OUT, GAME_LOG, GAME_PID, LOCK, LOOKS, MARK
+    GAME_DIR, RUN = folder, folder / "run"
+    ENGINE = RUN / "scene-engine"
+    INBOX, GAME_OUT, GAME_LOG, GAME_PID = ENGINE / "inbox", ENGINE / "out", ENGINE / "game.log", ENGINE / "game.pid"
+    LOCK = Path(os.environ.get("GAME_LOCK") or RUN / ".game-lock")
+    LOOKS = RUN / "resourcepacks" / "scene-engine-looks"
+    MARK = f"scene.home={folder}"
+
+
+def slot_busy():
+    """Another live scene.py holds this slot's game lock."""
+    import re
+    try:
+        m = re.search(r"\(pid (\d+)\)", LOCK.read_text())
+    except OSError:
+        return False
+    return bool(m) and int(m.group(1)) != os.getpid() and pid_alive(int(m.group(1)))
+
+
+def lock_file(path):
+    """Hold an OS lock on path until the returned file is closed (or this process ends). None: someone else has it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    f = open(path, "a+")
+    try:
+        if WIN:
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    return f
+
+
+def try_claim():
+    f = lock_file(RUN / ".slot-claim")
+    if not f:
+        return False
+    _CLAIMS.append(f)
+    (RUN / ".slot-since").write_text(str(time.time()))   # the newest render is the first to give way
+    return True
+
+
+def claimed(folder):
+    f = lock_file(folder / "run" / ".slot-claim")
+    if f:
+        f.close()
+    return not f
+
+
+def slot_dir(number):
+    return ROOT if number == 1 else ROOT.parent / f"slot{number}" / "engine"
+
+
+def slot_number(folder):
+    return 1 if folder == ROOT else int(folder.parent.name[4:])
+
+
+def existing_slots():
+    others = [d / "engine" for d in ROOT.parent.glob("slot*") if d.name[4:].isdigit() and (d / "engine").is_dir()]
+    return [ROOT, *sorted(others, key=slot_number)]
+
+
+def env_number(name, default):
+    try:
+        v = float(os.environ.get(name, ""))
+    except ValueError:
+        return default
+    return v if v > 0 else default
+
+
+SLOT_LIMIT = 100          # a safety net, not a setting: memory is what really limits the renders
+NEW_SLOT_DISK_GB = 5      # free disk needed to make one more copy of the game project
+
+
+def mirror_engine():
+    """Bring a slot's copy of the game project (code, mods, shaders, settings) up to date with this folder's."""
+    GAME_DIR.mkdir(parents=True, exist_ok=True)
+    for name in ("LICENSE", "build.gradle", "settings.gradle", "gradle.properties", "gradlew", "gradlew.bat"):
+        if (ROOT / name).exists():
+            shutil.copy2(ROOT / name, GAME_DIR / name)
+    # emptied first, so an older mod or shader pack doesn't stay behind next to its update
+    for name in ("src", "run/mods", "run/optional-mods", "run/shaderpacks"):
+        shutil.rmtree(GAME_DIR / name, ignore_errors=True)
+    for name in ("src", "gradle", "run/mods", "run/optional-mods", "run/shaderpacks", "run/config"):
+        if (ROOT / name).is_dir():
+            shutil.copytree(ROOT / name, GAME_DIR / name, dirs_exist_ok=True)
+    if (ROOT / "run" / "options.txt").exists() and not (RUN / "options.txt").exists():
+        shutil.copy2(ROOT / "run" / "options.txt", RUN / "options.txt")
+
+
+def claim_slot():
+    """Take the first free game slot, making a new one if all are in use."""
+    if os.environ.get("GAME_LOCK"):
+        return
+    cap = min(SLOT_LIMIT, int(env_number("SCENE_MAX_RENDERS", SLOT_LIMIT)) or 1)
+    waiting = False
+    while True:
+        for number in range(1, cap + 1):
+            folder = slot_dir(number)
+            if number > 1 and not (folder / "build.gradle").exists():
+                if shutil.disk_usage(ROOT).free < NEW_SLOT_DISK_GB * machine.GB:
+                    break
+            use_slot(folder)
+            if slot_busy() or not try_claim():
+                continue
+            if folder != ROOT:
+                say(f"game: slot {number}")
+                if not game_running():   # never replace files under an open game
+                    mirror_engine()
+            return
+        if not waiting:
+            say("game: no free slot (SCENE_MAX_RENDERS, or the disk is nearly full), waiting for one ...")
+            waiting = True
+        time.sleep(10)
+
+
+# ------------------------------------------------------------------ memory: renders take turns when it runs out
+SHED_AFTER = 3            # this many low readings in a row (about 6 s): a short spike closes nothing
+SHED_PAUSE_S = 45         # after one game is closed, give the computer this long before closing another
+_low_readings = 0
+
+
+def low_memory_gb(total):
+    """Below this much available memory the computer is failing."""
+    return env_number("SCENE_LOW_MEMORY_GB", max(1.0, total * 0.07))
+
+
+def room_for_game():
+    """Is there memory to start one more game? Always yes when no other game is open."""
+    mem = machine.memory()
+    if mem is None or not [g for g in running_games() if g[0] != GAME_DIR]:
+        return True
+    return mem[0] >= max(env_number("SCENE_GAME_GB", 4.0), low_memory_gb(mem[1]) + 1)
+
+
+def running_games():
+    """(folder, in use, since) of every slot whose game is open or starting, whichever command opened it."""
+    here, found = GAME_DIR, []
+    try:
+        for folder in existing_slots():
+            use_slot(folder)
+            try:
+                starting = pid_alive(int((ENGINE / "gradle.pid").read_text()))
+            except (OSError, ValueError):
+                starting = False
+            if not starting and not game_running():
+                continue
+            try:
+                since = float((RUN / ".slot-since").read_text())
+            except (OSError, ValueError):
+                since = 0.0
+            found.append((folder, folder == here or claimed(folder), since))
+    finally:
+        use_slot(here)
+    return found
+
+
+def close_idle_game(games):
+    """Close one game that was left open (--keep-open) and isn't rendering. True if there was one."""
+    here = GAME_DIR
+    for folder, in_use, _since in games:
+        if in_use or folder == here:
+            continue
+        lock = lock_file(folder / "run" / ".slot-claim")
+        if not lock:
+            continue
+        try:
+            use_slot(folder)
+            say(f"game: closing the idle game in slot {slot_number(folder)} to free memory")
+            stop(None, hard=True)
+        finally:
+            lock.close()
+            use_slot(here)
+        return True
+    return False
+
+
+def must_shed():
+    """True when this render has to close its game. Every render checks while it waits on its game, and they all
+    pick the same one (the newest), so only one game closes at a time and the last one is never closed."""
+    global _low_readings
+    mem = machine.memory()
+    if mem is None or mem[0] >= low_memory_gb(mem[1]):
+        _low_readings = 0
+        return False
+    _low_readings += 1
+    if _low_readings < SHED_AFTER:
+        return False
+    stamp = ROOT / "run" / ".last-shed"
+    if stamp.exists() and time.time() - stamp.stat().st_mtime < SHED_PAUSE_S:
+        return False
+    games = running_games()
+    if len(games) < 2:
+        return False
+    if not close_idle_game(games):
+        busy = [g for g in games if g[1]]
+        if not busy or max(busy, key=lambda g: (g[2], slot_number(g[0])))[0] != GAME_DIR:
+            return False
+        shed = True
+    else:
+        shed = False
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(f"slot {slot_number(GAME_DIR)}\n")
+    _low_readings = 0
+    return shed
+
+
+def launch_turn():
+    """Games start one at a time, so each start sees what the last one really took. Returns the lock to close."""
+    said = False
+    while True:
+        lock = lock_file(ROOT / "run" / ".launch-lock")
+        if lock:
+            if room_for_game():
+                return lock
+            if close_idle_game(running_games()):
+                lock.close()
+                continue
+            lock.close()   # not held while waiting: a running render may need it to reopen its own game
+        if not said:
+            say("game: waiting to start (another game is starting, or memory is short) ...")
+            said = True
+        time.sleep(5)
+
+
+def stop_cmd(args):
+    if os.environ.get("GAME_LOCK"):
+        return stop(None)
+    found = False
+    for folder in existing_slots():
+        use_slot(folder)
+        if not game_running() and not (ENGINE / "gradle.pid").exists():
+            continue
+        found = True
+        if not args.all and (slot_busy() or not try_claim()):
+            say(f"slot {slot_number(folder)}: busy rendering, left running (`stop --all` stops it too)")
+            continue
+        stop(None)
+    if not found:
+        say("game: not running")
+
+
 def status(_args):
+    mem = machine.memory()
+    if mem:
+        say(f"memory: {mem[0]:.1f} of {mem[1]:.0f} GB available")
+    for folder in existing_slots():
+        use_slot(folder)
+        say(f"slot {slot_number(folder)}:")
+        slot_status()
+
+
+def slot_status():
     say("game: running" if game_running() else "game: not running")
     say(f"lock: {LOCK.read_text().strip()}" if LOCK.exists() else "lock: free")
     waiting = sorted(p.name for p in INBOX.glob("*.json")) if INBOX.is_dir() else []
@@ -962,19 +1259,37 @@ def status(_args):
 def run_step(plan_file, name, step, limit_s, span=(0.0, 1.0), expect_s=60.0):
     """Copy the plan into the inbox as <name>.<step>.json and wait for its status. Returns (ok, error)."""
     st = GAME_OUT / name / "status.json"
-    st.unlink(missing_ok=True)
     dropped = INBOX / f"{name}.{step}.json"
-    for old in (ENGINE / "failed" / dropped.name, ENGINE / "done" / dropped.name):
-        old.unlink(missing_ok=True)
-    shutil.copy(plan_file, dropped)
-    last, last_change = None, time.time()
-    began = last_change
+
+    def drop():
+        for old in (st, ENGINE / "failed" / dropped.name, ENGINE / "done" / dropped.name):
+            old.unlink(missing_ok=True)
+        shutil.copy(plan_file, dropped)
+        return None, time.time(), time.time()   # state, when it changed, when the step began
+
+    def reopen(hard):
+        dropped.unlink(missing_ok=True)         # or the new game picks it up before drop() is ready
+        restart(hard)
+        return drop()
+
+    crashed = False
+    last, last_change, began = drop()
     while True:
         time.sleep(2)
+        if must_shed():
+            say(f"  {name}: memory is running out: this render stops and waits its turn, the others carry on")
+            last, last_change, began = reopen(hard=True)
+            continue
         # the game doesn't report a percentage: creep toward the step's end by how long it has usually taken
         scene_progress(span[0] + (span[1] - span[0]) * min(0.95, (time.time() - began) / max(1.0, expect_s)), last or step)
         if not game_running():
-            return False, "the game closed unexpectedly (see run/scene-engine/game.log)"
+            # recording has its own retakes; an export that died (often: out of memory) gets one more go
+            if step == "export" and not crashed:
+                say(f"  {name}: the game closed unexpectedly, trying the export once more")
+                crashed = True
+                last, last_change, began = reopen(hard=False)
+                continue
+            return False, f"the game closed unexpectedly (see {GAME_LOG})"
         if st.exists():
             try:
                 s = json.loads(st.read_text())
@@ -1003,10 +1318,10 @@ def sync(src, dst, skip=()):
             shutil.copy2(f, dst / f.name)
 
 
-def restart():
+def restart(hard=False):
     say("  restarting the game ...")
     have = json.loads((ENGINE / "game.json").read_text()) if (ENGINE / "game.json").exists() else {}
-    stop(None)
+    stop(None, hard=hard)
     start(None, quiet=True, username=have.get("username", "Actor"), looks=have.get("looks", ""),
           shaders=have.get("shaders", False), headless=have.get("headless", False))
 
@@ -1284,6 +1599,7 @@ def check(args):
 
 
 def run(args):
+    claim_slot()   # before load_plans: it writes into the slot's folder
     use_headless = bool(getattr(args, "headless", False) or _env_truthy("SCENE_HEADLESS"))
     on, why = default_shaders(use_headless)
     plans = load_plans(args.plans, write_expanded=True, default_format=getattr(args, "format", None),
@@ -1340,7 +1656,7 @@ def run(args):
                       shaders=False if preview else bool(d.get("export", {}).get("shaders")), headless=use_headless)
                 gout.mkdir(parents=True, exist_ok=True)
                 for f in ("replay.zip", "log.json"):        # export only: bring the recording to the game side
-                    if not (gout / f).exists() and (out / f).exists():
+                    if (out / f).exists():
                         shutil.copy2(out / f, gout / f)
                 override = out / "cameras.json"               # camera overrides go in out/<name>/cameras.json
                 cams = json.loads(override.read_text()) if override.exists() else d.get("cameras", [])
@@ -1461,7 +1777,7 @@ def main():
     s = sub.add_parser("start")
     s.add_argument("--wait-lock", type=int, default=0)
     s.add_argument("--headless", action="store_true", help="run in a virtual X11 display (xvfb-run) on Linux")
-    sub.add_parser("stop")
+    sub.add_parser("stop").add_argument("--all", action="store_true", help="also stop a slot that is rendering")
     sub.add_parser("status")
     r = sub.add_parser("run")
     r.add_argument("plans", nargs="+")
@@ -1476,7 +1792,7 @@ def main():
     r.add_argument("--headless", action="store_true", help="run in a virtual X11 display (xvfb-run) on Linux")
     r.add_argument("--format", type=_format_arg, help=FORMAT_HELP)
     a = ap.parse_args()
-    rc = {"setup": setup, "doctor": doctor, "check": check, "start": start, "stop": stop, "status": status, "run": run}[a.cmd](a)
+    rc = {"setup": setup, "doctor": doctor, "check": check, "start": start_cmd, "stop": stop_cmd, "status": status, "run": run}[a.cmd](a)
     sys.exit(rc or 0)
 
 
