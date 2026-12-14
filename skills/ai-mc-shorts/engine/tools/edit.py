@@ -91,6 +91,7 @@ import progress  # noqa: E402
 import audio  # noqa: E402
 import overlays  # noqa: E402
 import framecheck  # noqa: E402
+import outro  # noqa: E402
 import retention  # noqa: E402
 import storyboard  # noqa: E402
 
@@ -1160,7 +1161,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
 
     if retain and cfg.get("beat_sfx", True) and cfg.get("script") and (here / cfg["script"]).exists():
         script_text = (here / cfg["script"]).read_text(encoding="utf-8")
-        if len(retention.split_beats(script_text)) == len(retention.BEATS):
+        if len(retention.split_beats(outro.strip(script_text))) == len(retention.BEATS):
             for span in storyboard.beat_spans(script_text, words):
                 if span["name"] in BEAT_SFX:
                     name, vol = BEAT_SFX[span["name"]]

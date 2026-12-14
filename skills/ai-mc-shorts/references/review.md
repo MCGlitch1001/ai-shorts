@@ -14,7 +14,7 @@ Fix what fails first. Say what you checked.
       passes with no FAIL.
 - [ ] Every claim is sourced in `2-facts.md`, true as worded, for the stated edition/version.
 - [ ] No hedging words; no repeated openers; crutch words at most twice.
-- [ ] Ends on a twist or a joke + a physical punchline. No outro.
+- [ ] Ends on a twist or a joke + a physical punchline, then only the fixed outro line.
 
 ## Picture
 - [ ] Frame 0: voice starts, the subject is big and unobstructed, something moves within 0.5 s.
@@ -36,7 +36,7 @@ Fix what fails first. Say what you checked.
       hook has the fastest move.
 - [ ] Framing: the line's subject is ~30-40 % of the frame height, centred, the graphic above it, the caption below;
       60 %+ only about 1 shot in 5 (plus the hook). Counters tick on the physical event.
-- [ ] The ending shows the character or the punchline, and the last frame IS the punchline.
+- [ ] The punchline is shown, then the outro: the player jumps and punches the air, facing the camera, in full view.
 
 ## Retention Shorts only
 - [ ] `python3 mcs.py audit <project>` passes and `<out>_safezone.png` shows the captions and graphics clear of the app buttons.

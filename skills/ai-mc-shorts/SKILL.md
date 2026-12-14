@@ -45,6 +45,18 @@ Read `references/archetypes.md` before writing. In short:
 
 `python3 mcs.py new <name> --no-retention` gives the older, faster style (also what wide videos use).
 
+## Outro (every video)
+
+Every video, Short or wide, ends on the same outro: the voice says **"Make sure to like and share the video!"** while
+the player keeps hopping here and there and punching the air for the whole outro, looking up into a camera set a little above head height.
+
+- **The line:** `mcs.py script` adds it to the end of `script.txt`. Don't write your own ending of this kind, and
+  don't change the words. The script rules (word count, beats) don't count it.
+- **The scene:** `mcs.py template plan outro --write`. You choose the `"set"` / `"stage"` so it matches the video's
+  world (the arena, the build, the biome). Keep the `walk`, `jump` and `swing` actions and the `outro` camera: `check` fails
+  without them. Keep the set clear between the player and the camera (z 0 to 6).
+- **Edit:** one unbroken shot, `outro/outro`, on the line's first word. The storyboard and edit templates do this.
+
 ## The loop (follow it exactly)
 
 Run `mcs.py` using its path from this skill's folder (e.g. `python3 <skill_dir>/mcs.py ...`, or `python` on Windows). Reference files (`references/*.md`) live inside `<skill_dir>/references/`.

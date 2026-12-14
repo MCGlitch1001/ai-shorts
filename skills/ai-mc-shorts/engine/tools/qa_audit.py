@@ -17,8 +17,12 @@ import sys
 from pathlib import Path
 from typing import Any, Optional
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import outro  # noqa: E402
+
 DURATION_HARD = (48.0, 65.0)
 DURATION_TARGET = (55.0, 62.0)
+OUTRO_S = 3.0                  # the fixed outro comes on top of both ranges
 AVG_SHOT_MAX = 2.4
 DEAD_ZONE_MAX = 4.0
 SILENCE_MAX = 0.5
@@ -121,9 +125,13 @@ def audit(video: Path, voice: Optional[Path] = None) -> dict[str, Any]:
 
     seconds = duration(video)
     metrics["duration_s"] = round(seconds, 2)
-    if not DURATION_HARD[0] <= seconds <= DURATION_HARD[1]:
+    script = video.parent / "script.txt"
+    body = seconds
+    if script.is_file() and outro.has(script.read_text(encoding="utf-8", errors="replace")):
+        body -= OUTRO_S
+    if not DURATION_HARD[0] <= body <= DURATION_HARD[1]:
         add("FAIL", "duration", f"{seconds:.1f} s is outside {DURATION_HARD[0]:.0f}-{DURATION_HARD[1]:.0f} s")
-    elif not DURATION_TARGET[0] <= seconds <= DURATION_TARGET[1]:
+    elif not DURATION_TARGET[0] <= body <= DURATION_TARGET[1]:
         add("WARN", "duration", f"{seconds:.1f} s is off the {DURATION_TARGET[0]:.0f}-{DURATION_TARGET[1]:.0f} s target")
 
     fx = _sidecar(video, "_fx.json") or {}

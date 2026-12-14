@@ -46,7 +46,8 @@
 ### Endings
 - End on an idea, not a fade: an ironic or funny twist that flips the whole video, or a joke line followed by a
   physical punchline (the last word lands as something flies into the lens).
-- The last frame is the punchline. No outro, no "subscribe".
+- The script's own last line is the punchline. No "subscribe", no sign-off: the one fixed outro line is added for you
+  after it (SKILL.md, Outro).
 
 ### Structures (pick the one that fits the format)
 - How to: hook → step 1 (mechanic) → step 2 → step 3 → result with the number → twist ending.

@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+import outro
 import overlays
 import retention
 
@@ -42,7 +43,9 @@ def phrase_at(seq: list[str], i: int) -> str:
 
 def beat_spans(script: str, words: list[dict]) -> list[dict[str, Any]]:
     """Each beat's word range and times, by counting the script's words into the timed words."""
-    paras = retention.split_beats(script)
+    paras = retention.split_beats(outro.strip(script))
+    if outro.has(script):
+        paras.append(outro.LINE)
     counts = [len([t for t in p.split() if norm(t)]) for p in paras]
     total = sum(counts) or 1
     timed = len(words)
@@ -52,6 +55,8 @@ def beat_spans(script: str, words: list[dict]) -> list[dict[str, Any]]:
         done += n
         i1 = max(i0 + 1, min(timed, round(done * timed / total)))
         name = retention.BEATS[k] if k < len(retention.BEATS) else f"beat{k + 1}"
+        if outro.has(script) and k == len(paras) - 1:
+            name = outro.SCENE
         spans.append({"name": name, "i0": i0, "i1": i1, "t0": words[i0]["t0"], "t1": words[i1 - 1]["t1"], "text": para})
     return spans
 
@@ -89,6 +94,14 @@ def generate(script: str, archetype: str, words: Optional[list[dict]] = None, wp
     cycle = ["aerial", "close", "wide", "hud"]
     for k, span in enumerate(spans):
         t_end = spans[k + 1]["t0"] if k + 1 < len(spans) else total
+        if span["name"] == outro.SCENE:   # one unbroken shot of the player, facing the camera
+            shots.append({
+                "id": len(shots) + 1, "beat": span["name"], "at": phrase_at(seq, span["i0"]),
+                "t0": round(span["t0"], 3), "words": outro.LINE, "shot_type": "wide", "camera": "moving",
+                "src": f"{outro.SCENE}/{outro.CAMERA}", "start": outro.START, "lighting": "day",
+                "on_screen": "the player jumps and punches the air, looking into the camera", "overlays": [],
+            })
+            continue
         for i0, i1 in _chunk(words, span["i0"], span["i1"], t_end):
             n = len(shots)
             shot_type = "close" if n == 0 else cycle[(n - 1) % len(cycle)]

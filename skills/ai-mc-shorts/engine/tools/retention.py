@@ -11,6 +11,8 @@ import re
 from pathlib import Path
 from typing import Any, Optional
 
+import outro
+
 SKILL_ROOT = Path(__file__).resolve().parents[2]
 
 WPM = 165
@@ -180,7 +182,8 @@ def _issue(level: str, code: str, msg: str, fix: str = "") -> dict[str, str]:
 
 def check_script_text(text: str, catalyst: str = DEFAULT_CATALYST, gag: Optional[dict] = None,
                       wpm: float = WPM) -> list[dict[str, str]]:
-    """Every rule, no changes made."""
+    """Every rule, no changes made. The fixed outro line is not judged."""
+    text = outro.strip(text)
     out: list[dict[str, str]] = []
     paras = split_beats(text)
     wps = wpm / 60.0
@@ -312,6 +315,7 @@ def lint_script(text: str, archetype: str = "exploit_compact", catalyst: str = D
         raise ValueError(f"unknown archetype {archetype!r}: use one of {', '.join(ARCHETYPES)}")
     if catalyst not in CATALYSTS:
         raise ValueError(f"unknown comment catalyst {catalyst!r}: use one of {', '.join(CATALYSTS)}")
+    had_outro, text = outro.has(text), outro.strip(text)
     issues = check_script_text(text, catalyst, gag, wpm)
     revised, changes = text, []
     if revise and any(i["level"] == "FAIL" for i in issues):
@@ -320,6 +324,8 @@ def lint_script(text: str, archetype: str = "exploit_compact", catalyst: str = D
             issues = check_script_text(revised, catalyst, gag, wpm)
         else:
             revised = text
+    if had_outro:
+        revised = outro.append(revised)
     fails = [i for i in issues if i["level"] == "FAIL"]
     return {"ok": not fails, "issues": issues, "revised": revised, "changes": changes,
             "brief": writing_brief(archetype, catalyst, fails) if fails else ""}

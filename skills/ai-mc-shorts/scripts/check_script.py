@@ -110,6 +110,9 @@ def main(argv=None):
 
     with open(a.file, encoding="utf-8") as f:
         text = f.read()
+    if FORMATS_MOD is not None:   # the fixed outro line is not judged (formats put engine/tools on the path)
+        import outro
+        text = outro.strip(text)
     sents = sentences(text)
     if not sents:
         print("FAIL empty script")

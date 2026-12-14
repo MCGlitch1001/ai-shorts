@@ -10,7 +10,7 @@ Made so ANY AI agent (big or small) can follow it: after every step, run `next` 
   python3 mcs.py doctor                               check the machine (Java, ffmpeg, TTS, ...)
   python3 mcs.py setup [--headless] [--tts PROVIDER]  install what's missing and save skill config
   python3 mcs.py config [--show|--headless|--tts ...] view or update skill settings (headless, voice, ...)
-  python3 mcs.py script [<project>]                   check script.txt (pace, hook, hedging)
+  python3 mcs.py script [<project>]                   add the outro line, check script.txt (pace, hook, hedging)
   python3 mcs.py voice [<project>] [tts.py flags]     script.txt -> voice.wav + words.json + lines.json
   python3 mcs.py check [<project>]                    validate plans/*.json offline (milliseconds)
   python3 mcs.py preview [<project>] [scene ...]      record if needed + quick preview contact sheets; game stays open
@@ -53,6 +53,7 @@ REFS = ROOT / "references"
 sys.path.insert(0, str(TOOLS))
 import progress  # noqa: E402  (all four are standard library only)
 import leftout  # noqa: E402
+import outro  # noqa: E402
 import publish  # noqa: E402
 import retention  # noqa: E402
 import storyboard  # noqa: E402
@@ -190,6 +191,7 @@ class Project:
         self.fmt = FORMATS[self.format]
         self.name = self.meta.get("name") or self.dir.name
         self.retention = bool(self.meta.get("retention")) and self.format == "short"
+        self.outro = bool(self.meta.get("outro"))   # off only for projects made before the outro existed
 
     def brand(self) -> dict:
         keys = ("archetype", "comment_catalyst")
@@ -308,7 +310,7 @@ def cmd_new(a: argparse.Namespace) -> int:
     (folder / "plans").mkdir(parents=True, exist_ok=True)
     info = FORMATS[fmt]
     meta = {"name": a.name, "slug": slug(a.name), "format": fmt, "out": info["out"],
-            "created": _dt.date.today().isoformat(), "skill": str(ROOT)}
+            "created": _dt.date.today().isoformat(), "skill": str(ROOT), "outro": True}
     if fmt == "short" and not a.no_retention:
         saved = retention.load_config(CONFIG_PATH)
         meta.update(retention=True, archetype=a.archetype or saved["archetype"],
@@ -407,8 +409,11 @@ def _line_phrases(p: Project) -> list[str]:
 def edit_template(p: Project) -> dict:
     phrases = _line_phrases(p)
     plans = p.plans()
-    srcs = []
-    for _path, name, d in plans:
+    srcs, ending = [], f"{outro.SCENE}/{outro.CAMERA}"
+    for path, name, d in plans:
+        if p.outro and path.stem == outro.SCENE:
+            ending = f"{name}/{outro.CAMERA}"
+            continue
         cams = [c.get("name") for c in d.get("cameras", []) if isinstance(c, dict) and c.get("name")]
         srcs.append(f"{name}/{cams[0] if cams else 'hook'}")
     if not srcs:
@@ -417,6 +422,8 @@ def edit_template(p: Project) -> dict:
     for i, ph in enumerate(phrases or [""]):
         src = srcs[min(i, len(srcs) - 1)]
         shots.append({"at": 0 if i == 0 else ph, "src": src, "start": 0})
+    if p.outro and len(shots) > 1:
+        shots[-1].update(src=ending, start=outro.START)
     cfg: dict[str, Any] = {
         "format": p.format,
         "voice": "voice.wav", "script": "script.txt", "words": "words.json",
@@ -461,9 +468,17 @@ def cmd_template(a: argparse.Namespace) -> int:
             if m and rows and 0 < int(m.group(1)) <= len(rows):
                 length = int(rows[int(m.group(1)) - 1]["ticks"]) + 20
         prefix = f"{proj.meta.get('slug') or slug(proj.name)}-" if proj is not None else ""
-        data = plan_template(a.scene, fmt, length or 100, prefix=prefix)
+        if a.scene == outro.SCENE:
+            rows = proj.lines() if proj is not None else []
+            if a.length is None:
+                length = int(rows[-1]["ticks"]) + outro.TAIL_TICKS if rows else outro.DEFAULT_LENGTH
+            data = outro.plan(f"{prefix}{a.scene}", fmt, FORMATS[fmt]["width"], FORMATS[fmt]["height"], length)
+        else:
+            data = plan_template(a.scene, fmt, length or 100, prefix=prefix)
         if proj is not None and proj.retention:
-            data.update(retention=True, cameras=retention_cameras(data["length"]), name=a.scene)
+            data.update(retention=True, name=a.scene)
+            if a.scene != outro.SCENE:   # the outro keeps its own camera: the player looks into it
+                data["cameras"] = retention_cameras(data["length"])
             data["setup"] += ["time set 6000", "weather clear"]
         dest = proj.dir / "plans" / f"{a.scene}.json" if proj is not None else None
         if a.to and proj is not None:
@@ -515,9 +530,24 @@ def _lint_text(result: dict) -> str:
     return "\n".join(rows) + "\n"
 
 
+def ensure_outro(p: Project) -> None:
+    """Put the fixed outro line at the end of script.txt."""
+    script = p.f("script.txt")
+    text = script.read_text(encoding="utf-8")
+    if p.outro and not outro.has(text):
+        script.write_text(outro.append(text), encoding="utf-8")
+        print(f'outro: added "{outro.LINE}" to the end of script.txt')
+
+
+def _outro_issues(p: Project) -> list[str]:
+    return outro.plan_issues([(path.stem, data) for path, _name, data in p.plans()]) if p.outro else []
+
+
 def _script_check(p: Project) -> tuple[bool, str]:
     if not filled(p.f("script.txt"), 10):
         return False, ""
+    if p.outro and not outro.has(text_of(p.f("script.txt"))):
+        return False, f"FAIL outro: the script doesn't end on the outro line. Run: {me('script', p.dir)}\n"
     if p.retention:
         lint = _lint(p)
         r = run_tool([ROOT / "scripts" / "check_script.py", p.f("script.txt"), "--format", p.format, "--retention",
@@ -561,7 +591,7 @@ def _plans_check(p: Project) -> tuple[bool, str]:
     r = run_tool([TOOLS / "scene.py", "check", *files, "--format", p.format], capture=True)
     if r.returncode != 0 and "unrecognized arguments" in (r.stderr or ""):
         r = run_tool([TOOLS / "scene.py", "check", *files], capture=True)
-    issues = _visual_issues(p) + _left_out(p, "plans")
+    issues = _visual_issues(p) + _outro_issues(p) + _left_out(p, "plans")
     return r.returncode == 0 and not issues, "\n".join([((r.stdout or "") + (r.stderr or "")).strip(), *issues]).strip()
 
 
@@ -717,7 +747,8 @@ def step_text(i: int, p: Project, found: dict) -> list[str]:
         lines = [f"Read: {ref('script.md', 'Parts 2 and 3')}"] + wide_ref + ["Do:",
                  f"  1. Write {q(d / 'script.txt')}: plain text, ONE sentence per line, {words_target}.",
                  "  2. Line 1 is the hook: the surprising number or question. No greeting, no 'hey guys'.",
-                 "  3. Only facts from 2-facts.md. No 'maybe', 'might', 'I think'. End on a twist, no outro.",
+                 "  3. Only facts from 2-facts.md. No 'maybe', 'might', 'I think'. End on a twist. Write no outro:",
+                 "     the check adds the fixed outro line itself.",
                  f"  4. Run the check and fix every FAIL and WARN, then run it again:",
                  f"     {me('script', d)}"]
         out = (found.get("script") or "").strip()
@@ -739,6 +770,8 @@ def step_text(i: int, p: Project, found: dict) -> list[str]:
                  "     | # | Words (exact) | On screen | Build (prop / graphic / effect) | Scene / camera |",
                  "  2. Every row shows what its words say, at that moment, with something built or happening.",
                  f"  3. Group lines that happen in the same place into one scene (line01, line02, ...). Cut {p.fmt['cut']}."]
+        if p.outro:
+            lines.append(f'  4. The last line is the outro: its scene is "{outro.SCENE}". You choose only its set.')
         if rows:
             lines.append("Line lengths from the voice (use them to size each scene's \"length\" in ticks):")
             for r in rows[:40]:
@@ -752,6 +785,8 @@ def step_text(i: int, p: Project, found: dict) -> list[str]:
                  f"     {me('template', 'plan', 'line01', '--write')}",
                  "  2. Change the set, player, mobs, actions and cameras to show that scene. Keep every scene's",
                  "     \"format\" as it is. Keep the name prefix (it keeps scenes of different projects apart).",
+                 f"     The last scene is the outro: {me('template', 'plan', outro.SCENE, '--write')}. Change only",
+                 "     its \"set\" / \"stage\", to match the video's world. Keep its actions and camera.",
                  "  3. Validate all plans (fast, Minecraft not needed) and fix every error it prints:",
                  f"     {me('check', d)}"]
         out = (found.get("plans") or "").strip()
@@ -821,6 +856,10 @@ def retention_step(i: int, p: Project, found: dict) -> list[str]:
         lines = [f"Read: {ref('plans.md')}", "Do:",
                  "  1. One plan per beat, from the template (it has the aerial, wide, close and hud cameras):"]
         lines += [f"     {me('template', 'plan', beat, '--write', '--project', d)}" for beat in retention.BEATS]
+        if p.outro:
+            lines += [f"     {me('template', 'plan', outro.SCENE, '--write', '--project', d)}",
+                      "     The outro: change only its \"set\" / \"stage\" to match the video's world. Keep its actions",
+                      "     and camera (the player jumps and punches the air, looking into the lens)."]
         lines += ["  2. Build what the storyboard's on_screen says in each, in 3D: at least 3 plans with \"visuals\" (measure = a",
                   "     line with its length, counter/stat = a number, tower = amounts, versus, verdict, path). Never \"bars\".",
                   f"  3. Validate: {me('check', d)}"]
@@ -883,6 +922,7 @@ def cmd_script(a: argparse.Namespace) -> int:
     p = find_project(a.project)
     if not p.f("script.txt").exists():
         raise SystemExit(f"write {p.f('script.txt')} first (one sentence per line)")
+    ensure_outro(p)
     if p.retention:   # auto-revise what is mechanical, keeping the writer's original
         result = _lint(p, revise=True)
         if result["changes"]:
@@ -902,6 +942,7 @@ def cmd_voice(a: argparse.Namespace, extra: list[str]) -> int:
     p = find_project(a.project)
     if not filled(p.f("script.txt"), 10):
         raise SystemExit(f"write {p.f('script.txt')} first")
+    ensure_outro(p)
     cfg = load_skill_config()
     tts_cfg = cfg.get("tts") if isinstance(cfg.get("tts"), dict) else {}
     args: list[Any] = [TOOLS / "tts.py", "speak", p.f("script.txt"), "--out", p.f("voice.wav"), "--words", p.f("words.json")]
@@ -949,7 +990,7 @@ def cmd_check(a: argparse.Namespace) -> int:
     p = find_project(a.project)
     files = [x[0] for x in _select_plans(p, [])]
     r = run_tool([TOOLS / "scene.py", "check", *files, "--format", p.format])
-    issues = _visual_issues(p) + _left_out(p, "plans")
+    issues = _visual_issues(p) + _outro_issues(p) + _left_out(p, "plans")
     for line in issues:
         print(line)
     return r.returncode or int(bool(issues))

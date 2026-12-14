@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 from typing import Any, Optional
 
+import outro
 import retention
 
 TITLE_MAX = 54                    # "under 55 characters"
@@ -34,7 +35,7 @@ def _keys(text: str) -> set[str]:
 
 def spoiler_terms(script: str) -> set[str]:
     """Words that first appear after Act 1: saying any of them gives the rest away."""
-    paras = retention.split_beats(script)
+    paras = retention.split_beats(outro.strip(script))
     if len(paras) < 3:
         return set()
     return _keys("\n".join(paras[2:])) - _keys("\n".join(paras[:2]))
@@ -53,7 +54,7 @@ def _fit(text: str, limit: int) -> str:
 
 
 def build(script: str, archetype: str, catalyst: str) -> dict[str, Any]:
-    paras = retention.split_beats(script)
+    paras = retention.split_beats(outro.strip(script))
     if len(paras) < 3:
         raise ValueError("the script needs its beats (blank-line separated) before a publish pack")
     hook = " ".join(paras[0].split())
