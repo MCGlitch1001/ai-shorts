@@ -57,6 +57,31 @@ export const blockCaptions = (words: { shown: string; spoken: string; f: number;
   return out;
 };
 
+/** Width of a line of text in font pixels. */
+export const blockUnits = (text: string) => shownText(text).split(" ").reduce((sum, w) => sum + [...w].reduce((a, ch) => a + rows(ch)[0].length + 1, 0), 0) + 3 * (text.split(" ").length - 1) - 1;
+
+/** One word at (x, y), in the current fillStyle; returns where the next letter would start. */
+const paintWord = (ctx: CanvasRenderingContext2D, word: string, x: number, y: number, px: number) => {
+  for (const ch of word) {
+    const glyph = rows(ch);
+    glyph.forEach((row, j) => {
+      for (let col = 0; col < row.length; col++) if (row[col] === "#") ctx.fillRect(x + col * px, y + j * px, px, px);
+    });
+    x += (glyph[0].length + 1) * px;
+  }
+  return x;
+};
+
+/** A line of blocky text with its drop shadow, top left at (x, y): for labels standing in the 3D world. */
+export const paintBlockText = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, colour: string) => {
+  const words = shownText(text).split(" ");
+  for (const shadow of [true, false]) {
+    ctx.fillStyle = shadow ? darker(colour) : colour;
+    let at = x + (shadow ? px : 0);
+    for (const w of words) at = paintWord(ctx, w, at, y + (shadow ? px : 0), px) + 3 * px;
+  }
+};
+
 const darker = (hex: string) => "#" + [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) >> 2).toString(16).padStart(2, "0")).join("");
 
 export const drawBlockCaption = (ctx: CanvasRenderingContext2D, captions: Caption[], frame: number, width: number, height: number) => {
@@ -78,13 +103,7 @@ export const drawBlockCaption = (ctx: CanvasRenderingContext2D, captions: Captio
       const colour = COLORS[cap!.c?.[i] ?? "w"] ?? COLORS.w;
       ctx.fillStyle = shadow ? darker(colour) : colour;
       const off = shadow ? px : 0;
-      for (const ch of w) {
-        const glyph = rows(ch);
-        glyph.forEach((row, j) => {
-          for (let col = 0; col < row.length; col++) if (row[col] === "#") ctx.fillRect(x + col * px + off, top + j * px + off, px, px);
-        });
-        x += (glyph[0].length + 1) * px;
-      }
+      x = paintWord(ctx, w, x + off, top + off, px) - off;
       x += 3 * px;
     });
   }

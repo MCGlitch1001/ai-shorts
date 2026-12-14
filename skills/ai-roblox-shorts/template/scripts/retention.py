@@ -101,6 +101,8 @@ DEFAULTS: dict[str, Any] = {
 }
 
 OVERLAYS = ["hud_flash", "prohibited_badge", "graphic_diagram", "day_night_timelapse"]
+WORLD_VISUALS = ("measure", "label", "props")
+MAX_POPUPS, MIN_VISUAL_SHOTS = 3, 3
 SHOT_AVG = (1.6, 2.2)
 SHOT_MAX_STATIC = 3.2
 SHOT_MAX_MOVING = 4.0
@@ -414,9 +416,21 @@ def check_story(story: dict, final: dict, cfg: dict) -> list[dict[str, str]]:
     if "NIGHT" in str(final["shots"]["shots"][0].get("look", "")):
         out.append(_issue("WARN", "lighting", "the first shot uses a night look: open bright unless the story needs dark"))
 
+    popups = built = 0
     for n, s in enumerate(story.get("shots", []), 1):
         for ov in s.get("overlays", []):
             out += [_issue("FAIL", "overlay", f"shot {n}: {m}") for m in check_overlay(ov)]
+            kind = ov.get("kind") if isinstance(ov, dict) else None
+            if kind == "graphic_diagram":
+                out.append(_issue("FAIL", "graph", f"shot {n}: no flat graphs",
+                                  "show it in the world: a measure, label or props effect"))
+            popups += kind in ("hud_flash", "prohibited_badge")
+        built += any(v.get("type") in WORLD_VISUALS for v in s.get("vfx", []))
+    if popups > MAX_POPUPS:
+        out.append(_issue("FAIL", "popups", f"{popups} screen pop-ups (hud_flash, prohibited_badge): {MAX_POPUPS} at most"))
+    if built < MIN_VISUAL_SHOTS:
+        out.append(_issue("FAIL", "visuals", f"only {built} shots build something in 3D; {MIN_VISUAL_SHOTS} at least",
+                          'add "measure" (a line with its length), "label" or "props" to vfx'))
 
     if cfg["signature_gag"].get("enabled"):
         shown = sum(1 for s in story.get("shots", []) if any(v.get("signature") for v in s.get("vfx", [])))

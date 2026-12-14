@@ -33,10 +33,13 @@ Read `references/archetypes.md` before writing. In short:
 - **Four archetypes:** `exploit_compact`, `update_news`, `two_in_one_hack`, `iterative_discovery`.
 - **Six beats, one paragraph each:** hook, proof, reset, progression, payoff, closer. 135-175 words, 55-62 s.
   The linter rejects banned openers, a missing or mistimed mid-video reset and flat walkthroughs.
+- **Left-out answer:** before the script, write `left-out.json`: one obvious answer (6 in 10 casual players know it)
+  that the video never says, shows or hints at. No "only", "best" or "nothing else": everything said must be true
+  (`references/left-out.md`, checked by `engine/tools/leftout.py`).
 - **Brand:** a selectable comment catalyst (`edition_reveal`, `deliberate_omission`, `understated_claim`) and an
   optional signature gag (a block palette swap that is never mentioned).
 - **Picture:** average shot 1.6-2.2 s (static 3.2 s max), aerial, wide, close and HUD shots alternating, bright
-  lighting, overlays driven from `storyboard.json`.
+  lighting; numbers and comparisons built in 3D (lines, counters, towers), never flat graphs.
 - **Sound and text:** 165 words a minute, tight gaps, a lo-fi bed under the voice.
 - **Delivery:** an anti-spoiler publish pack and a measured post-render audit.
 
@@ -188,7 +191,8 @@ few minutes; the rest needs only Python.
   "timeOfDay": 1000}`; the size comes from `format` and shaders default on when left out).
 - **Retention keys** in `edit.json` (written by the storyboard compiler): `"retention": true`,
   `bgm`, `bgm_lufs`, `beat_sfx`, shot `zoom`, and the overlay kinds `hud_flash`,
-  `prohibited_badge`, `graphic_diagram`, `cutaway_timelapse`, `day_night_timelapse` in `graphics`.
+  `prohibited_badge`, `cutaway_timelapse`, `day_night_timelapse` in `graphics` (accents only: facts are
+  shown with 3D `visuals` in the plans, never as flat graphs).
 - **Edit** (`edit.json`): `format`, `voice`, `script`, `words`, `out`, `scenes` (`"scenes"` in a project), `shots`
   (`[{"at": 0 | "phrase[#N]", "src": "scene/camera", "start": 0 | "event[+-sec]" | "column@event", "band", "whip",
   "burst", "speed", "shake", "punch", "split"}]`), `captions` (`{"style": "minecraft", "keywords": {"word": "g"}}`),

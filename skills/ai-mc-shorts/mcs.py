@@ -51,6 +51,7 @@ TOOLS = ENGINE / "tools"
 REFS = ROOT / "references"
 sys.path.insert(0, str(TOOLS))
 import progress  # noqa: E402  (all four are standard library only)
+import leftout  # noqa: E402
 import publish  # noqa: E402
 import retention  # noqa: E402
 import storyboard  # noqa: E402
@@ -520,11 +521,36 @@ def _script_check(p: Project) -> tuple[bool, str]:
         lint = _lint(p)
         r = run_tool([ROOT / "scripts" / "check_script.py", p.f("script.txt"), "--format", p.format, "--retention",
                       "--wps", str(p.brand()["wpm"] / 60)], capture=True)
-        return lint["ok"] and r.returncode == 0, (r.stdout or "") + (r.stderr or "") + _lint_text(lint)
+        gap = _left_out(p, "record", "script")
+        return lint["ok"] and r.returncode == 0 and not gap, \
+            (r.stdout or "") + (r.stderr or "") + _lint_text(lint) + \
+            "".join(f"{x}\n" for x in [*gap, *leftout.warnings(p.dir)])
     r = run_tool([ROOT / "scripts" / "check_script.py", p.f("script.txt"), "--format", p.format], capture=True)
     if r.returncode != 0 and "unrecognized arguments: --format" in (r.stderr or ""):
         r = run_tool([ROOT / "scripts" / "check_script.py", p.f("script.txt"), "--wps", str(p.fmt["wps"])], capture=True)
-    return r.returncode == 0, (r.stdout or "") + (r.stderr or "")
+    false = _left_out(p, "script")
+    return r.returncode == 0 and not false, \
+        (r.stdout or "") + (r.stderr or "") + "".join(f"{x}\n" for x in [*false, *leftout.warnings(p.dir)])
+
+
+MIN_VISUAL_SCENES = 3
+
+
+def _visual_issues(p: Project) -> list[str]:
+    """Retention Shorts show their facts in the world (lines, counters, towers), not as flat graphs."""
+    if not p.retention or not p.plans():
+        return []
+    built, out = 0, []
+    for _path, name, data in p.plans():
+        kinds = [v.get("type") for v in data.get("visuals") or [] if isinstance(v, dict)]
+        if "bars" in kinds:
+            out.append(f'FAIL {name}: "bars" is a graph. Use measure, counter, tower, versus or verdict instead.')
+        built += any(k != "bars" for k in kinds)
+    if built < MIN_VISUAL_SCENES:
+        out.append(f'FAIL only {built} of {len(p.plans())} plans have an in-world visual; {MIN_VISUAL_SCENES} at least. Add '
+                   '"visuals" (engine/README.md, Visuals): measure (a line with its length), counter, stat, tower, '
+                   'versus, verdict, path, area, ripple_rings.')
+    return out
 
 
 def _plans_check(p: Project) -> tuple[bool, str]:
@@ -534,7 +560,8 @@ def _plans_check(p: Project) -> tuple[bool, str]:
     r = run_tool([TOOLS / "scene.py", "check", *files, "--format", p.format], capture=True)
     if r.returncode != 0 and "unrecognized arguments" in (r.stderr or ""):
         r = run_tool([TOOLS / "scene.py", "check", *files], capture=True)
-    return r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()
+    issues = _visual_issues(p) + _left_out(p, "plans")
+    return r.returncode == 0 and not issues, "\n".join([((r.stdout or "") + (r.stderr or "")).strip(), *issues]).strip()
 
 
 def _scene_state(p: Project) -> tuple[list[str], list[str], list[str]]:
@@ -591,11 +618,21 @@ def _audit_ok(p: Project) -> bool:
         return False
 
 
+def _left_out(p: Project, *parts: str) -> list[str]:
+    """No video claims "the only way" or "the best"; retention Shorts also leave one obvious answer unsaid
+    (references/left-out.md)."""
+    parts = parts or leftout.PARTS
+    if not p.retention or not p.brand().get("leave_one_out", True):
+        parts = tuple(x for x in parts if x != "record")
+    return leftout.check(p.dir, parts) if parts else []
+
+
 def status(p: Project) -> tuple[list[bool], dict]:
     """Which of the 9 steps are done, plus what the checks found."""
     found: dict[str, Any] = {}
     done = [False] * 9
-    done[0] = filled(p.f("1-topic.md"))
+    found["left_out"] = _left_out(p, "record")
+    done[0] = filled(p.f("1-topic.md")) and not found["left_out"]
     done[1] = filled(p.f("2-facts.md"))
     sc_ok, sc_out = _script_check(p)
     found["script"] = sc_out
@@ -630,9 +667,9 @@ def status(p: Project) -> tuple[list[bool], dict]:
     nf, nw, qa = _video_qa(p)
     found["video_qa"] = (nf, nw, qa)
     if p.retention:
-        done[8] = done[7] and nf == 0 and _pack_ok(p) and _audit_ok(p)
+        done[8] = done[7] and nf == 0 and _pack_ok(p) and _audit_ok(p) and not _left_out(p)
     else:
-        done[8] = done[7] and filled(p.f("9-upload.md")) and nf == 0
+        done[8] = done[7] and filled(p.f("9-upload.md")) and nf == 0 and not _left_out(p, "pack")
     # a step only counts when every step before it is done (a stale voice makes the plans stale too)
     for i in range(1, 9):
         if not done[i - 1]:
@@ -652,7 +689,10 @@ def step_text(i: int, p: Project, found: dict) -> list[str]:
     if p.retention and i in (2, 4, 5, 7, 8):
         return retention_step(i, p, found)
     if i == 0:
-        return [f"Read: {ref('topics.md')}"] + wide_ref + [
+        first = [f"Also read: {ref('left-out.md')}",
+                 f"First write {q(d / leftout.FILE)}: the video's question, what a casual player would answer, and the",
+                 "obvious answer the video will leave unsaid. Do this before the script."] if p.retention else []
+        return first + found.get("left_out", []) + [f"Read: {ref('topics.md')}"] + wide_ref + [
             "Do:",
             "  1. Invent 3-5 topic ideas players WANT (netherite, diamonds, traps, escapes, the Warden...).",
             f"  2. Check each is not already done: {cmd_line(ROOT / 'scripts' / 'yt_search.py', '<idea in a few words>')}",
@@ -771,7 +811,8 @@ def retention_step(i: int, p: Project, found: dict) -> list[str]:
     if i == 4:
         return ([f"Read: {ref('archetypes.md', 'Storyboard')} and {ref('shots.md')}", "Do:",
                  f"  1. Generate the storyboard from the voice: {me('storyboard', d)}",
-                 "  2. Edit storyboard.json: fill every on_screen, the frame_0_hook_shot description, and add overlays.",
+                 "  2. Edit storyboard.json: fill the frame_0_hook_shot description and every on_screen, saying what is built or",
+                 "     measured in the world. Screen overlays are rare accents (3 at most); no flat graphs.",
                  f"  3. Validate: {me('storyboard', d, '--check')}"]
                 + [f"  {x}" for x in (found.get("board") or [])[:10]]
                 + ["Done when: the check has no FAIL and no TODO."])
@@ -779,7 +820,9 @@ def retention_step(i: int, p: Project, found: dict) -> list[str]:
         lines = [f"Read: {ref('plans.md')}", "Do:",
                  "  1. One plan per beat, from the template (it has the aerial, wide, close and hud cameras):"]
         lines += [f"     {me('template', 'plan', beat, '--write', '--project', d)}" for beat in retention.BEATS]
-        lines += ["  2. Build what the storyboard's on_screen says in each.", f"  3. Validate: {me('check', d)}"]
+        lines += ["  2. Build what the storyboard's on_screen says in each, in 3D: at least 3 plans with \"visuals\" (measure = a",
+                  "     line with its length, counter/stat = a number, tower = amounts, versus, verdict, path). Never \"bars\".",
+                  f"  3. Validate: {me('check', d)}"]
         if found.get("missing_plans"):
             lines.append(f"Plans still missing: {', '.join(found['missing_plans'])}")
         lines += ["  " + ln for ln in (found.get("plans") or "").strip().splitlines()[-12:]]
@@ -905,7 +948,10 @@ def cmd_check(a: argparse.Namespace) -> int:
     p = find_project(a.project)
     files = [x[0] for x in _select_plans(p, [])]
     r = run_tool([TOOLS / "scene.py", "check", *files, "--format", p.format])
-    return r.returncode
+    issues = _visual_issues(p) + _left_out(p, "plans")
+    for line in issues:
+        print(line)
+    return r.returncode or int(bool(issues))
 
 
 def cmd_preview(a: argparse.Namespace) -> int:
@@ -943,6 +989,10 @@ def cmd_edit(a: argparse.Namespace) -> int:
     p = find_project(a.project)
     if not p.f("edit.json").exists():
         raise SystemExit(f"no edit.json yet. Make a starting one: {me('template', 'edit', '--write')}")
+    gap = _left_out(p)
+    if gap:
+        print("\n".join(gap))
+        return 1
     args = [TOOLS / "edit.py", p.f("edit.json")] + (["--check"] if a.check else [])
     mc_dir = a.mc_dir or load_skill_config().get("mc_dir")
     if mc_dir:
@@ -1001,6 +1051,7 @@ def cmd_publish(a: argparse.Namespace) -> int:
         pack = json.loads(p.f("publish_pack.json").read_text(encoding="utf-8"))
     pack, errs = publish.write(p.dir, p.f("script.txt").read_text(encoding="utf-8"), brand["archetype"],
                                brand["comment_catalyst"], pack)
+    errs = errs + [x[5:] for x in _left_out(p, "record", "script", "pack")]
     print(publish.to_markdown(pack))
     for e in errs:
         print(f"FAIL {e}")

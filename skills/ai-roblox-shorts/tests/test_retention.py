@@ -46,7 +46,7 @@ def story_and_final(shot_frames=54, shots=12, hook=True, vfx=()):
         cams.append({"frames": shot_frames, "look": "DAY_SUN", "camera": {"keys": [
             {"f": 0, "pos": [0, 4, dist], "target": [0, 4, 0]}, {"f": shot_frames - 1, "pos": [0, 4, dist * 0.93],
                                                                  "target": [0, 4, 0]}]}})
-        story.append({"id": str(i), "vfx": list(vfx) if i < 3 else []})
+        story.append({"id": str(i), "vfx": (list(vfx) or [{"type": "label", "text": "12"}]) if i < 3 else []})
     data = {"shots": story}
     if hook:
         data["frame_0_hook_shot"] = {"kind": "anomaly", "payoff_by_s": 0.5, "description": "a house is dragged past"}
@@ -141,6 +141,23 @@ class PublishTest(unittest.TestCase):
             self.assertEqual(publish.validate(pack, script), [], name)
             self.assertLess(len(pack["youtube"]["title"]), 55)
             self.assertIn("#roblox", pack["instagram"]["hashtags"])
+
+
+class ShowItIn3DTest(unittest.TestCase):
+    def test_graphs_and_too_many_popups_fail(self):
+        story, final = story_and_final()
+        story["shots"][0]["overlays"] = [{"kind": "graphic_diagram", "items": [{"label": "a", "value": 1},
+                                                                             {"label": "b", "value": 2}]}]
+        for s in story["shots"][1:5]:
+            s["overlays"] = [{"kind": "hud_flash", "text": "+1"}]
+        found = codes(retention.check_story(story, final, retention.DEFAULTS))
+        self.assertTrue({"graph", "popups"} <= found, found)
+
+    def test_something_must_be_built(self):
+        story, final = story_and_final()
+        for s in story["shots"]:
+            s["vfx"] = []
+        self.assertIn("visuals", codes(retention.check_story(story, final, retention.DEFAULTS)))
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")

@@ -71,11 +71,13 @@ Everything in `story-format.md`, plus:
 |---|---|
 | `hud_flash` | `text` |
 | `prohibited_badge` | `label`, `x`, `y`, `radius` |
-| `graphic_diagram` | `style: "compare"` with `items: [{"label","value"}]`, or `"flow"` with `[{"label"}]` (2-4) |
 | `day_night_timelapse` | `days` |
 
   A sped-up cutaway is just a shot: give it fast movement.
-  A diagram covers the top half of the frame, faces included: put it on a wide shot or a beat that needs no face.
+  Overlays are accents: 3 `hud_flash`/`prohibited_badge` at most in a video.
+- **Show it in 3D, never as a graph:** a distance, a number, a comparison or a day is something standing in the world
+  (`catalogue.md`, effects): `measure` for lines, `label` for numbers and names, `props` for stacks and objects. At
+  least 3 shots need one; `graphic_diagram` fails the check.
 - **Signature gag** (off by default): `"signature_gag": {"enabled": true, "name": "...", "banned_words": [...]}` in
   `lab/config.json`. One odd thing that turns up in scene after scene (a `props` effect in the same unusual colour,
   say). Put `"signature": true` on those effects, in 3 shots or more. **Never say it, caption it or title it**; the

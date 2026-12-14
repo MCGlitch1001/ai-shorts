@@ -49,7 +49,7 @@
 - The last frame is the punchline. No outro, no "subscribe".
 
 ### Structures (pick the one that fits the format)
-- Perfect way: hook → step 1 (mechanic) → step 2 → step 3 → result with the number → twist ending.
+- How to: hook → step 1 (mechanic) → step 2 → step 3 → result with the number → twist ending.
 - Escalation ladder: hook → you do X → "but smarter players..." → you counter with a mechanic → repeat 4-5x →
   joke ending.
 - **What the biggest ones share** (measured on 12 Shorts from one channel, 43K to 9.3M views):

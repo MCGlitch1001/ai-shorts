@@ -54,7 +54,7 @@ Fix what fails first. Say what you checked.
 - [ ] Loudness about -14 LUFS; the last line as loud as the rest.
 - [ ] No black flashes, stutters or frames lost at the end.
 - [ ] Captions readable on a phone, never covering the key action.
-- [ ] Title: short, the want plus the hook ("The perfect way to get netherite!"), no clickbait the video doesn't pay off.
+- [ ] Title: short, the want plus the hook ("Netherite from one bed"), no "only", "best" or "perfect way", nothing the video doesn't pay off.
 
 ## How to report
 List the three worst problems first, each with the fix. Then the rest. Never say "looks great": the useful answer is

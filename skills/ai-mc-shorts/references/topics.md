@@ -21,8 +21,8 @@ So: **the topic is a want. The clever mechanic is the twist inside the video, ne
    features within days of release.
 
 ## Formats that work (pick one per Short)
-- **"The perfect way to <want>"**: a step-by-step where each step is a real mechanic, ending with the result.
-  Title pattern: "How To <everyday goal> Perfectly...", "The perfect way to <goal>!"
+- **"How to <want>"**: a step-by-step where each step is a real mechanic, ending with the result.
+  Title pattern: "How to <everyday goal>", "<Goal> with <surprising thing>". Never "the perfect / only / best way".
 - **Escalation ladder**: you do X → "but smarter players..." counter it → you fix it → "but pro players..." →
   fix again. 4-5 rounds, each fix a small cliffhanger. Great for traps, bases, PvP, escapes.
 - **"Stuck in <place> with nothing"**: a puzzle story in the second person. Each step must unlock the next through a
@@ -54,6 +54,6 @@ For each of 5 pitches, one block:
 Put your recommendation first and say why. If two pitches in a row get rejected, stop and say the topic family may be
 the problem, rather than spinning out more of the same.
 
-## Comment bait (use carefully)
-Leaving out one obvious counter ("you forgot the totem!") makes people comment, and comments push the Short. Only
-leave out things that are really counters, never something that makes the video wrong.
+## Comment bait
+Retention Shorts leave one obvious answer unsaid and never claim the list is complete: `left-out.md`. Say only true
+things; the gap is the bait.

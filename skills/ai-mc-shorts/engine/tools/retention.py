@@ -83,8 +83,7 @@ ARCHETYPES: dict[str, dict[str, Any]] = {
 
 CATALYSTS = {
     "edition_reveal": "the last line reveals which edition it works on (verify it first): name Java or Bedrock",
-    "deliberate_omission": "leave one real counter or obvious alternative unsaid so viewers supply it; never leave out "
-                           "anything that makes the video wrong",
+    "deliberate_omission": "a flat, true last line; the left-out answer (left-out.json) does the comment work",
     "understated_claim": "a very flat understatement of a big result, with no exclamation",
 }
 DEFAULT_CATALYST = "understated_claim"
@@ -95,6 +94,7 @@ DEFAULT_GAG_PALETTE = {"stone": "smooth_quartz", "smooth_stone": "smooth_quartz"
 DEFAULTS: dict[str, Any] = {
     "archetype": "exploit_compact",
     "comment_catalyst": DEFAULT_CATALYST,
+    "leave_one_out": True,  # one obvious answer stays unsaid (references/left-out.md)
     "signature_gag": {"enabled": False, "name": "quartz standard", "palette": DEFAULT_GAG_PALETTE, "banned_words": []},
     "bgm": "auto",          # "auto" (generated lo-fi loop), "none", or a path to your own audio file
     "bgm_lufs": -22.0,
@@ -330,6 +330,8 @@ def writing_brief(archetype: str, catalyst: str = DEFAULT_CATALYST, fails: Optio
     rows = [f"Archetype {archetype}: {a['label']}. {WORDS_MIN}-{WORDS_MAX} words, 6 paragraphs:"]
     rows += [f"  {k + 1}. {name} ({BEAT_INFO[name][0]}): {a['beats'][name]}" for k, name in enumerate(BEATS)]
     rows.append(f"Closer mode {catalyst}: {CATALYSTS[catalyst]}.")
+    rows.append("Left-out answer (left-out.json, written first): never say, show or hint at it, and never write only, "
+                "best, fastest, safest, easiest, nothing else or every time.")
     if fails:
         rows.append("Rewrite to fix:")
         rows += [f"  - {i['msg']}: {i['fix']}" for i in fails]

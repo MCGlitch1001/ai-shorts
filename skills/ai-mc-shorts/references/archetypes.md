@@ -49,7 +49,9 @@ keeps your original in `script.orig.txt`. It never invents a fact or a beat: rew
 |---|---|
 | `understated_claim` (default) | a flat understatement of a big result, no exclamation |
 | `edition_reveal` | names Java or Bedrock. Verify the edition first |
-| `deliberate_omission` | leaves one real alternative unsaid for viewers to supply. Never omit anything that makes the video wrong |
+| `deliberate_omission` | flat and true; the left-out answer does the work |
+
+Whatever the catalyst, every retention Short leaves one obvious answer unsaid: `left-out.md`.
 
 ## Signature gag (off by default)
 
@@ -68,7 +70,8 @@ python3 mcs.py config --signature-gag on [--gag-name "quartz standard"]
 ## Storyboard
 
 `python3 mcs.py storyboard <project>` (after the voice) writes `storyboard.json` with one entry per shot. Fill in
-every `on_screen`, then `frame_0_hook_shot.description`, then add overlays; `storyboard <project> --check` validates.
+every `on_screen` with what is built or measured in the world, then `frame_0_hook_shot.description`;
+`storyboard <project> --check` validates.
 `--force` regenerates and discards your edits.
 
 ```json
@@ -86,7 +89,24 @@ every `on_screen`, then `frame_0_hook_shot.description`, then add overlays; `sto
 - `lighting`: bright by default. The plan template sets `time set 6000` and `weather clear`; Nether and End scenes
   get hidden light blocks (`"lighting": "lit"` forces that underground, `"natural"` turns it off).
 
+### Show it in 3D
+
+Every number, distance, comparison or rule is something standing in the world, not a panel on the screen. Add it to the
+beat's plan as `"visuals"` (`engine/README.md`, Visuals); at least 3 plans need one, and `check` fails without them.
+
+| The line says | Build |
+|---|---|
+| a distance, height or range | `measure` (a line drawn from A to B with "5.8 BLOCKS"), `area`, `ripple_rings` |
+| a number that changes | `counter`, `stat`, `timer` |
+| how much, how many | `tower` (blocks stacking under a counter), `grid`, `staircase` |
+| this against that | `versus`, two `tower`s side by side, `verdict` ticks and crosses |
+| steps or days | `path`, towers or labels stacked in the world |
+
+No flat graphs: `graphic_diagram` and the `bars` visual fail the checks.
+
 ### Overlays
+
+Screen accents only, 3 at most in a video (`hud_flash` and `prohibited_badge` together).
 
 Add to a shot's `overlays`. All take `dur` (seconds, up to 6), `offset` (seconds after the shot starts) and `color`
 (`w y a r g p o`).
@@ -95,7 +115,6 @@ Add to a shot's `overlays`. All take `dur` (seconds, up to 6), `offset` (seconds
 |---|---|---|
 | `hud_flash` | `text` | a number or "UPGRADE" slamming in |
 | `prohibited_badge` | `x`, `y`, `radius`, `label` | the wrong way of doing it |
-| `graphic_diagram` | `style: "compare"` with `items: [{"label", "value"}]`, or `"flow"` with `[{"label"}]` (2-4) | numbers side by side, or a chain of parts |
 | `cutaway_timelapse` | `src: "scene/camera"`, `start`, `factor` (to 64), `label`, `inset` | the slow part, sped up |
 | `day_night_timelapse` | `days` | "three in-game days later" |
 

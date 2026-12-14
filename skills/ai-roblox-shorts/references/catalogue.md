@@ -127,6 +127,8 @@ All positions are in studs.
 | `steam` | `pos`, `count`, `spread`, `rise`, `size`, `color`, `opacity` | slow rising puffs (also smoke) |
 | `cloud` | `pos` [x, y, z], `size` (3.0 = pillow over one head at y 7.3; 15 = barn-sized at y 11.5), `dark` 0 to 1, `rain` (0 = none, 0.5, 1.2 = heavy), `appear`, `pour`, `vanish` (local frames), `glow` (0.22 at night) | a personal rain cloud: pops in at `appear`, rains under itself, pours hard from `pour`, shrinks away from `vanish`. To show it with a face clear of the caption: camera target y 4.1, distance 12.5 |
 | any effect | `"follow": <index of an actor in the shot>`, `"lag": frames`: the effect travels with that actor, trailing by `lag` frames (a cloud over a walker: lag 6 to 8) |
+| `label` | `text`, `pos` [x, y, z], `color` (`w y a r g p o`), `size` (0.9 = letter height), `appear` (local frame) | blocky text standing in the world, facing the camera: a number, a name, a day |
+| `measure` | `from`, `to`, `label` ("12 STUDS"), `color` (`a`), `width` (0.18), `appear`, `dur` (14 frames to draw), `lift` (1: label above the middle), `size` | a line that draws itself between two points: a distance, a height, a connection |
 | `props` | `items`: list of `{ shape: "box" or "cyl", pos (centre), size [w, h, d] or [radius, height], color, rotX, rotY, rotZ, glow }` | plain matte blocks for things the sets lack: a well, a boat, a cart, a dish on a table, something held out. They read as toys; keep them small in frame or in the background |
 | `water` | `pos`, `size` [w, length], `deep`, `light`, `line`, `lineAmount`, `foam`, `glint`, `glintGain` | a flat water surface with drifting ripple lines. Day defaults are milky turquoise; night: `"deep": "#0f4a34", "light": "#2f8a58", "line": "#9fe0b8", "lineAmount": 0.38` |
 

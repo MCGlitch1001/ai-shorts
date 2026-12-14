@@ -16,6 +16,7 @@ LIGHTING = ["day", "night_vision", "lit"]
 
 AVG_SHOT = (1.6, 2.2)
 TARGET_SHOT = 1.9
+MAX_POPUPS = 3                    # flat screen graphics are accents; the showing is done in 3D
 MAX_STATIC = 3.2
 MAX_MOVING = 4.0
 TAIL = 0.35
@@ -105,9 +106,6 @@ def generate(script: str, archetype: str, words: Optional[list[dict]] = None, wp
         a["t1"] = b["t0"]
     shots[-1]["t1"] = round(total, 3)
     shots[0]["src"] = "hook/hook"
-    by_beat = {s["beat"]: s for s in reversed(shots)}
-    if "reset" in by_beat:
-        by_beat["reset"]["overlays"] = [{"kind": "hud_flash", "text": "UPGRADE", "dur": 0.5}]
     return {
         "version": 1, "format": "short", "archetype": archetype, "estimated_timing": estimated,
         "duration": round(total, 3),
@@ -151,7 +149,7 @@ def validate(board: Any) -> list[dict[str, str]]:
     if not isinstance(shots, list) or not shots:
         bad("shots must be a non-empty list")
         return out
-    todo, lengths, types = 0, [], []
+    todo, lengths, types, popups = 0, [], [], 0
     for k, s in enumerate(shots, 1):
         if not isinstance(s, dict):
             bad(f"shot {k} must be an object")
@@ -179,6 +177,11 @@ def validate(board: Any) -> list[dict[str, str]]:
             bad(f"shot {k}: overlays must be a list")
             continue
         for ov in ovs:
+            kind = ov.get("kind") if isinstance(ov, dict) else None
+            if kind == "graphic_diagram":
+                bad(f"shot {k}: no flat graphs. Show it in the world instead: a plan visual (measure, counter, tower, "
+                    "versus, verdict)")
+            popups += kind in ("hud_flash", "prohibited_badge")
             for msg in overlays.validate(ov):
                 bad(f"shot {k}: {msg}")
     if lengths:
@@ -191,6 +194,9 @@ def validate(board: Any) -> list[dict[str, str]]:
         same = sum(1 for a, b in zip(types, types[1:]) if a == b)
         if same > len(types) * 0.2:
             bad(f"{same} shots repeat the previous shot type", "WARN")
+    if popups > MAX_POPUPS:
+        bad(f"{popups} screen pop-ups (hud_flash, prohibited_badge): {MAX_POPUPS} at most. Put the rest in the world "
+            "(a plan visual: stat, counter, verdict)")
     if todo:
         bad(f"{todo} shots still say TODO in on_screen", "WARN")
     return out

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { Registry } from "../core/registry";
 import { hash01, rng } from "../core/rng";
 import { softDiscTexture } from "../tex/textures";
+import { blockUnits, COLORS, paintBlockText } from "../../headless/blockFont";
 
 export type Vfx = { object: THREE.Object3D; update: (f: number, camera: THREE.PerspectiveCamera) => void };
 export type VfxBuilder = (params: Record<string, any>, seed: number) => Vfx;
@@ -437,4 +438,84 @@ vfx.add("props", (p) => {
     g.add(m);
   }
   return { object: g, update: () => {} };
+});
+
+// ---------------------------------------------------------------- marks standing in the world
+// "label": blocky text that faces the camera. "measure": a line that draws itself from A to B, its label above the
+// middle. color: a caption code (w y a r g p o) or a hex value; appear/dur: local frames; size: letter height in studs.
+const markColour = (c: string | undefined, fallback: string) => COLORS[c ?? ""] ?? (c?.startsWith("#") ? c : COLORS[fallback]);
+const popIn = (f: number) => (f < 0 ? 0 : f < 4 ? (f / 4) * 1.15 : f < 7 ? 1.15 - ((f - 4) / 3) * 0.15 : 1);
+
+const textSprite = (text: string, colour: string, size: number) => {
+  const PX = 16, c = document.createElement("canvas");
+  c.width = (blockUnits(text) + 3) * PX;
+  c.height = 10 * PX;
+  const g = c.getContext("2d")!;
+  g.shadowColor = "rgba(0,0,0,0.75)";
+  g.shadowBlur = PX;
+  paintBlockText(g, text, PX, PX, PX, colour);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = THREE.NearestFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  const w = (size * c.width) / (7 * PX), h = (size * c.height) / (7 * PX);
+  // show at local frame f, shrunk or nudged sideways as needed so the text is never cut off by the frame's edge
+  let home: THREE.Vector3 | null = null;
+  const show = (f: number, camera: THREE.PerspectiveCamera) => {
+    const k = popIn(f);
+    sprite.visible = k > 0;
+    home ??= sprite.position.clone();
+    camera.updateMatrixWorld();
+    const parent = sprite.parent;
+    parent?.updateWorldMatrix(true, false);
+    const at = home.clone();
+    if (parent) parent.localToWorld(at);
+    at.applyMatrix4(camera.matrixWorldInverse);
+    let fit = 1;
+    if (at.z < 0) {
+      const edge = 0.94 * -at.z * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect;
+      fit = Math.min(1, (2 * edge) / w);
+      at.x = THREE.MathUtils.clamp(at.x, -edge + (w * fit) / 2, edge - (w * fit) / 2);
+    }
+    at.applyMatrix4(camera.matrixWorld);
+    sprite.position.copy(parent ? parent.worldToLocal(at) : at);
+    sprite.scale.set(w * fit * k, h * fit * k, 1);
+  };
+  return { sprite, show };
+};
+
+vfx.add("label", (p) => {
+  const t = textSprite(String(p.text ?? ""), markColour(p.color, "w"), p.size ?? 0.9);
+  t.sprite.position.set(...((p.pos ?? [0, 7, 0]) as [number, number, number]));
+  return { object: t.sprite, update: (f, camera) => t.show(f - (p.appear ?? 0), camera) };
+});
+
+vfx.add("measure", (p) => {
+  const g = new THREE.Group();
+  const from = new THREE.Vector3(...((p.from ?? [0, 1, 0]) as [number, number, number]));
+  const to = new THREE.Vector3(...((p.to ?? [4, 1, 0]) as [number, number, number]));
+  const colour = markColour(p.color, "a"), width = p.width ?? 0.18, appear = p.appear ?? 0, dur = Math.max(1, p.dur ?? 14);
+  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(colour), toneMapped: false, fog: false });
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1, width, width), mat);
+  const ends = [0, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(width * 2.4, width * 2.4, width * 2.4), mat));
+  const dir = to.clone().sub(from), length = dir.length();
+  bar.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.clone().normalize());
+  ends[0].position.copy(from);
+  g.add(bar, ...ends);
+  const t = p.label ? textSprite(String(p.label), colour, p.size ?? 0.8) : null;
+  if (t) {
+    t.sprite.position.copy(from).add(to).multiplyScalar(0.5).y += p.lift ?? 1;
+    g.add(t.sprite);
+  }
+  return {
+    object: g,
+    update: (f, camera) => {
+      const u = Math.min(1, Math.max(0, (f - appear) / dur)), e = u * u * (3 - 2 * u);
+      g.visible = f >= appear;
+      bar.scale.x = Math.max(0.001, length * e);
+      bar.position.copy(from).addScaledVector(dir, e / 2);
+      ends[1].position.copy(from).addScaledVector(dir, e);
+      t?.show(f - appear - dur, camera);
+    },
+  };
 });

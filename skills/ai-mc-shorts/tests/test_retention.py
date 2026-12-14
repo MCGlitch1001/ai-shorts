@@ -3,10 +3,12 @@ import json
 import shutil
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 from helpers import audio, example, retention, tone_wav
 
+import mcs
 import publish
 import storyboard
 
@@ -194,6 +196,27 @@ class AudioTest(unittest.TestCase):
             loop = audio.bgm_source("auto", Path(tmp), Path(tmp))
             bed = audio.at_loudness(loop, Path(tmp) / "bed.wav", -22, seconds=30)
             self.assertAlmostEqual(audio.lufs(bed), -22, delta=1.5)
+
+
+class ShowItIn3DTest(unittest.TestCase):
+    def test_storyboard_rejects_graphs_and_too_many_popups(self):
+        board = storyboard.generate(example(), "exploit_compact")
+        self.assertEqual([o for shot in board["shots"] for o in shot["overlays"]], [])
+        board["shots"][1]["overlays"] = [{"kind": "graphic_diagram", "items": [{"label": "A", "value": 1},
+                                                                              {"label": "B", "value": 2}]}]
+        for shot in board["shots"][2:6]:
+            shot["overlays"] = [{"kind": "hud_flash", "text": "+1"}]
+        msgs = " ".join(i["msg"] for i in storyboard.validate(board) if i["level"] == "FAIL")
+        self.assertIn("no flat graphs", msgs)
+        self.assertIn("screen pop-ups", msgs)
+
+    def test_plans_need_in_world_visuals(self):
+        def project(*visuals):
+            plans = [(None, f"s{n}", {"visuals": [{"type": v}] if v else []}) for n, v in enumerate(visuals)]
+            return SimpleNamespace(retention=True, plans=lambda: plans)
+        self.assertEqual(mcs._visual_issues(project("measure", "counter", "tower", None)), [])
+        self.assertIn("only 1 of 3", mcs._visual_issues(project("measure", None, None))[0])
+        self.assertIn('"bars" is a graph', mcs._visual_issues(project("bars", "measure", "counter", "tower"))[0])
 
 
 if __name__ == "__main__":
