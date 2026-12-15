@@ -35,6 +35,9 @@ at the end (black frames, a too-fast camera, long pauses in the voice, shots tha
 Sources that don't match the format are centre-cropped (never stretched) with a warning; a camera that runs out
 before its shot ends is held on its last frame with a warning: re-export it longer.
 All fields are explained at the top of `engine/tools/edit.py`.
+With `"outro": true` (the templates set it) the video also writes `<out>.master.mp4` and, from it, one file per
+platform: `<out>` (YouTube, "subscribe") and `<stem>.ig.mp4` (Instagram, "follow"). The last shot, marked `"outro": true`,
+starts after the voice, is never split, and is exempt from the shot-length checks. Leave it as the templates made it.
 
 ## Rules
 - **Each shot starts on the phrase that names what it shows**, and shows it at that moment (`start` on the logged event,

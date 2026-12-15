@@ -10,7 +10,7 @@ Made so ANY AI agent (big or small) can follow it: after every step, run `next` 
   python3 mcs.py doctor                               check the machine (Java, ffmpeg, TTS, ...)
   python3 mcs.py setup [--headless] [--tts PROVIDER]  install what's missing and save skill config
   python3 mcs.py config [--show|--headless|--tts ...] view or update skill settings (headless, voice, ...)
-  python3 mcs.py script [<project>]                   add the outro line, check script.txt (pace, hook, hedging)
+  python3 mcs.py script [<project>]                   check script.txt (pace, hook, hedging) and outro.json
   python3 mcs.py voice [<project>] [tts.py flags]     script.txt -> voice.wav + words.json + lines.json
   python3 mcs.py check [<project>]                    validate plans/*.json offline (milliseconds)
   python3 mcs.py preview [<project>] [scene ...]      record if needed + quick preview contact sheets; game stays open
@@ -53,6 +53,7 @@ REFS = ROOT / "references"
 sys.path.insert(0, str(TOOLS))
 import progress  # noqa: E402  (all four are standard library only)
 import leftout  # noqa: E402
+import ending  # noqa: E402
 import outro  # noqa: E402
 import publish  # noqa: E402
 import retention  # noqa: E402
@@ -409,7 +410,7 @@ def _line_phrases(p: Project) -> list[str]:
 def edit_template(p: Project) -> dict:
     phrases = _line_phrases(p)
     plans = p.plans()
-    srcs, ending = [], f"{outro.SCENE}/{outro.CAMERA}"
+    srcs, ending = [], f"{outro.SCENE}/{outro.CAMERA}"   # the outro is spoken after the voice: its shot is last
     for path, name, d in plans:
         if p.outro and path.stem == outro.SCENE:
             ending = f"{name}/{outro.CAMERA}"
@@ -422,8 +423,8 @@ def edit_template(p: Project) -> dict:
     for i, ph in enumerate(phrases or [""]):
         src = srcs[min(i, len(srcs) - 1)]
         shots.append({"at": 0 if i == 0 else ph, "src": src, "start": 0})
-    if p.outro and len(shots) > 1:
-        shots[-1].update(src=ending, start=outro.START)
+    if p.outro:   # one unbroken shot, from the outro's first word (edit.py works out when that is)
+        shots.append({"at": 0.0, "src": ending, "start": outro.START, "outro": True})
     cfg: dict[str, Any] = {
         "format": p.format,
         "voice": "voice.wav", "script": "script.txt", "words": "words.json",
@@ -434,6 +435,8 @@ def edit_template(p: Project) -> dict:
         "graphics": [],
         "sounds": [],
     }
+    if p.outro:
+        cfg["outro"] = True
     return cfg
 
 
@@ -469,9 +472,9 @@ def cmd_template(a: argparse.Namespace) -> int:
                 length = int(rows[int(m.group(1)) - 1]["ticks"]) + 20
         prefix = f"{proj.meta.get('slug') or slug(proj.name)}-" if proj is not None else ""
         if a.scene == outro.SCENE:
-            rows = proj.lines() if proj is not None else []
-            if a.length is None:
-                length = int(rows[-1]["ticks"]) + outro.TAIL_TICKS if rows else outro.DEFAULT_LENGTH
+            if a.length is None:   # as long as the longest of the platforms' outro lines, then the fade, then a little over
+                length = outro.footage_ticks(proj.dir) if proj is not None and outro.adjective(proj.dir) \
+                    else outro.DEFAULT_LENGTH
             data = outro.plan(f"{prefix}{a.scene}", fmt, FORMATS[fmt]["width"], FORMATS[fmt]["height"], length)
         else:
             data = plan_template(a.scene, fmt, length or 100, prefix=prefix)
@@ -531,23 +534,29 @@ def _lint_text(result: dict) -> str:
 
 
 def ensure_outro(p: Project) -> None:
-    """Put the fixed outro line at the end of script.txt."""
+    """The outro is not in script.txt (outro.json holds its adjective; the voice step speaks it once per platform):
+    take out the old one-line outro an earlier version of the skill added."""
     script = p.f("script.txt")
     text = script.read_text(encoding="utf-8")
-    if p.outro and not outro.has(text):
-        script.write_text(outro.append(text), encoding="utf-8")
-        print(f'outro: added "{outro.LINE}" to the end of script.txt')
+    if p.outro and outro.has(text):
+        script.write_text(outro.strip(text), encoding="utf-8")
+        print("outro: took the old outro line out of script.txt (it is spoken after the video, see outro.json)")
 
 
 def _outro_issues(p: Project) -> list[str]:
-    return outro.plan_issues([(path.stem, data) for path, _name, data in p.plans()]) if p.outro else []
+    if not p.outro:
+        return []
+    needed = outro.footage_ticks(p.dir) if outro.voices_current(p.dir) else None
+    return outro.plan_issues([(path.stem, data) for path, _name, data in p.plans()], needed)
 
 
 def _script_check(p: Project) -> tuple[bool, str]:
     if not filled(p.f("script.txt"), 10):
         return False, ""
-    if p.outro and not outro.has(text_of(p.f("script.txt"))):
-        return False, f"FAIL outro: the script doesn't end on the outro line. Run: {me('script', p.dir)}\n"
+    if p.outro:
+        bad = outro.folder_issues(p.dir)
+        if bad:
+            return False, "".join(f"{x}\n" for x in bad)
     if p.retention:
         lint = _lint(p)
         r = run_tool([ROOT / "scripts" / "check_script.py", p.f("script.txt"), "--format", p.format, "--retention",
@@ -669,7 +678,8 @@ def status(p: Project) -> tuple[list[bool], dict]:
     found["script"] = sc_out
     done[2] = sc_ok
     done[3] = (p.f("voice.wav").exists() and p.f("words.json").exists()
-               and mtime(p.f("voice.wav")) >= mtime(p.f("script.txt")))
+               and mtime(p.f("voice.wav")) >= mtime(p.f("script.txt"))
+               and (not p.outro or outro.voices_current(p.dir)))
     if done[3] and mtime(p.f("lines.json")) < mtime(p.f("words.json")):
         write_lines(p, quiet=True)   # the voice was made with tts.py directly: add the line timings
     board = p.storyboard() if p.retention else None
@@ -693,7 +703,8 @@ def status(p: Project) -> tuple[list[bool], dict]:
     done[6] = bool(filmed) and not todo
     v = p.video()
     scene_mp4s = [mtime(x) for x in p.scenes.glob("*/*.mp4")] if p.scenes.is_dir() else []
-    newest_input = max([mtime(p.f("edit.json")), mtime(p.f("voice.wav"))] + scene_mp4s)
+    outro_files = [mtime(p.f(outro.voice_names(v)["voice"])) for v in outro.VARIANTS] if p.outro else []
+    newest_input = max([mtime(p.f("edit.json")), mtime(p.f("voice.wav"))] + outro_files + scene_mp4s)
     done[7] = p.f("edit.json").exists() and v.exists() and mtime(v) >= newest_input
     nf, nw, qa = _video_qa(p)
     found["video_qa"] = (nf, nw, qa)
@@ -747,8 +758,9 @@ def step_text(i: int, p: Project, found: dict) -> list[str]:
         lines = [f"Read: {ref('script.md', 'Parts 2 and 3')}"] + wide_ref + ["Do:",
                  f"  1. Write {q(d / 'script.txt')}: plain text, ONE sentence per line, {words_target}.",
                  "  2. Line 1 is the hook: the surprising number or question. No greeting, no 'hey guys'.",
-                 "  3. Only facts from 2-facts.md. No 'maybe', 'might', 'I think'. End on a twist. Write no outro:",
-                 "     the check adds the fixed outro line itself.",
+                 "  3. Only facts from 2-facts.md. No 'maybe', 'might', 'I think'. End on a twist. Write no outro in the",
+                 f"     script: it is spoken after the video, see {q(d / outro.FILE)} below.",
+                 f"     Write {q(d / outro.FILE)}: {{\"adjective\": \"noob\"}}  ({outro.OUTRO_HINT})",
                  f"  4. Run the check and fix every FAIL and WARN, then run it again:",
                  f"     {me('script', d)}"]
         out = (found.get("script") or "").strip()
@@ -761,8 +773,9 @@ def step_text(i: int, p: Project, found: dict) -> list[str]:
                 f"  {me('voice', d)}",
                 "  It uses the voice the user configured (or the free 'edge' voice). Don't pick a provider unless the",
                 "  user asked for one. It writes voice.wav, words.json and lines.json (each line's start, end and",
-                "  length in ticks: 20 ticks = 1 second).",
-                "Done when: voice.wav, words.json and lines.json exist."]
+                "  length in ticks: 20 ticks = 1 second), and the outro voices for YouTube and Instagram (outro.yt.wav,",
+                "  outro.ig.wav, with their lengths in outro.json).",
+                "Done when: voice.wav, words.json, lines.json, outro.yt.wav and outro.ig.wav exist."]
     if i == 4:
         rows = p.lines()
         lines = [f"Read: {ref('shots.md')}"] + wide_ref + ["Do:",
@@ -839,7 +852,8 @@ def retention_step(i: int, p: Project, found: dict) -> list[str]:
                  f"  1. Get the writing brief: {me('template', 'script', '--project', d)}",
                  f"  2. Write {q(d / 'script.txt')}: 6 paragraphs (blank line between beats), one sentence per line,",
                  f"     {retention.WORDS_MIN}-{retention.WORDS_MAX} words. Only facts from 2-facts.md.",
-                 f"  3. Lint it (mechanical fixes are applied for you): {me('script', d)}",
+                 f"  3. Write {q(d / outro.FILE)}: {{\"adjective\": \"noob\"}}  ({outro.OUTRO_HINT})",
+                 f"  4. Lint it (mechanical fixes are applied for you): {me('script', d)}",
                  "     Rewrite whatever still FAILs and lint again."]
         lines += ["Last check said:"] + ["  " + ln for ln in (found.get("script") or "").strip().splitlines()[-20:]] \
             if found.get("script") else []
@@ -894,7 +908,9 @@ def cmd_next(a: argparse.Namespace) -> int:
     print("progress: " + "  ".join(f"[{'x' if ok else ' '}] {k + 1} {n}" for k, (ok, n) in enumerate(zip(done, names))))
     if all(done):
         last = p.f("publish_pack.md" if p.retention else "9-upload.md")
-        print(f"\nALL DONE. Deliver {p.video()} and {last} to the user. (Game closed? {me('stop')})")
+        files = [f"{p.video()} (YouTube: like, subscribe)", f"{ending.variant_path(p.video(), 'ig')} (Instagram: like, follow)"] \
+            if p.outro else [str(p.video())]
+        print(f"\nALL DONE. Deliver {' and '.join(files)} and {last} to the user. (Game closed? {me('stop')})")
         return 0
     i = done.index(False)
     print(f"\nNEXT = STEP {i + 1} of 9: {names[i].upper()}")
@@ -938,14 +954,11 @@ def cmd_script(a: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
-def cmd_voice(a: argparse.Namespace, extra: list[str]) -> int:
-    p = find_project(a.project)
-    if not filled(p.f("script.txt"), 10):
-        raise SystemExit(f"write {p.f('script.txt')} first")
-    ensure_outro(p)
+def tts_args(p: Project, extra: list[str], script: Path, wav: Path, words: Path) -> list[Any]:
+    """The tts.py call that speaks *script* the way this project's voice is set up (the video and its outro alike)."""
     cfg = load_skill_config()
     tts_cfg = cfg.get("tts") if isinstance(cfg.get("tts"), dict) else {}
-    args: list[Any] = [TOOLS / "tts.py", "speak", p.f("script.txt"), "--out", p.f("voice.wav"), "--words", p.f("words.json")]
+    args: list[Any] = [TOOLS / "tts.py", "speak", script, "--out", wav, "--words", words]
     if "--provider" not in extra and tts_cfg.get("provider"):
         args += ["--provider", str(tts_cfg["provider"])]
     if "--voice" not in extra and tts_cfg.get("voice"):
@@ -957,11 +970,36 @@ def cmd_voice(a: argparse.Namespace, extra: list[str]) -> int:
         if provider == "edge" and "--voice" not in extra and not tts_cfg.get("voice"):
             args += ["--voice", "en-US-ChristopherNeural"]   # calm, even, authoritative
     args.extend(extra)
-    r = run_tool(args)
+    return args
+
+
+def cmd_voice(a: argparse.Namespace, extra: list[str]) -> int:
+    p = find_project(a.project)
+    if not filled(p.f("script.txt"), 10):
+        raise SystemExit(f"write {p.f('script.txt')} first")
+    ensure_outro(p)
+    if p.outro:
+        bad = outro.folder_issues(p.dir)
+        if bad:
+            print("\n".join(bad))
+            return 1
+    r = run_tool(tts_args(p, extra, p.f("script.txt"), p.f("voice.wav"), p.f("words.json")))
     if r.returncode != 0:
         print(f"voice: failed (see above). Providers and fixes: {REFS / 'tts.md'}")
         return r.returncode
     write_lines(p)
+    if p.outro:   # the outro is said once per platform, in the same voice: the footage under it is filmed once
+        word = outro.adjective(p.dir) or ""
+        for v in outro.VARIANTS:
+            names = outro.voice_names(v)
+            p.f(names["text"]).write_text(outro.line(v, word) + "\n", encoding="utf-8")
+            r = run_tool(tts_args(p, extra, p.f(names["text"]), p.f(names["voice"]), p.f(names["words"])))
+            if r.returncode != 0:
+                print(f"voice: the {outro.NAMES[v]} outro failed (see above). Providers and fixes: {REFS / 'tts.md'}")
+                return r.returncode
+        info = outro.write_info(p.dir)
+        print("outro voices: " + ", ".join(f"{outro.NAMES[v]} {info[v]['seconds']:.1f} s" for v in outro.VARIANTS)
+              + f" (outro.json); the outro scene needs {outro.footage_ticks(p.dir)} ticks of footage")
     return 0
 
 
@@ -1027,10 +1065,24 @@ def cmd_film(a: argparse.Namespace) -> int:
     return rc
 
 
+def migrate_edit(p: Project) -> None:
+    """An edit.json made when the outro was the script's last line: its last shot starts on those words, which are no
+    longer in the voice. Mark it as the outro shot, which starts after the voice."""
+    cfg = p.edit_cfg()
+    shots = cfg.get("shots") or []
+    if not (p.outro and shots and not cfg.get("outro") and shots[-1].get("src", "").split("/")[0].endswith(outro.SCENE)):
+        return
+    shots[-1].update(at=0.0, outro=True)
+    cfg["outro"] = True
+    p.f("edit.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    print("edit.json: the last shot is now marked as the outro (it starts after the voice, on the outro's first word)")
+
+
 def cmd_edit(a: argparse.Namespace) -> int:
     p = find_project(a.project)
     if not p.f("edit.json").exists():
         raise SystemExit(f"no edit.json yet. Make a starting one: {me('template', 'edit', '--write')}")
+    migrate_edit(p)
     gap = _left_out(p)
     if gap:
         print("\n".join(gap))
@@ -1068,8 +1120,9 @@ def cmd_storyboard(a: argparse.Namespace) -> int:
         except (OSError, ValueError):
             words = None
             print("note: no words.json yet, so timings are estimated; regenerate after the voice step")
+        spoken = {v: outro.seconds(p.dir, v) for v in outro.VARIANTS} if p.outro else {}
         board = storyboard.generate(p.f("script.txt").read_text(encoding="utf-8"), p.brand()["archetype"], words,
-                                    p.brand()["wpm"])
+                                    p.brand()["wpm"], spoken if all(spoken.values()) else None)
         dest.write_text(json.dumps(board, indent=1) + "\n", encoding="utf-8")
         print(f"wrote {dest} ({len(board['shots'])} shots, {board['duration']:.1f} s)")
     board = p.storyboard()

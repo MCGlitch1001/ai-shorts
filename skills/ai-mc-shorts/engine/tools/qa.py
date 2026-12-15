@@ -47,6 +47,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 import formats  # noqa: E402  (standard library only)
+import outro  # noqa: E402  (standard library only)
 
 # ---------------------------------------------------------------- thresholds (blocks and ticks; 20 ticks = 1 s)
 TPS = 20
@@ -1065,6 +1066,16 @@ def _word_issues(words, fmt, video_dur, voice_dur):
     return out
 
 
+def _outro_clock(cfg, here, voice_dur):
+    """outro.timeline() for an edit that ends on the outro (else None)."""
+    if not cfg.get("outro") or not voice_dur:
+        return None
+    try:
+        return outro.folder_timeline(Path(here), float(voice_dur), estimate=False)
+    except (OSError, ValueError, TypeError):
+        return None
+
+
 def _shot_issues(shots, fmt, end):
     out = []
     ss = sorted([s for s in shots if isinstance(s, dict) and _num(s.get("t")) is not None], key=lambda s: float(s["t"]))
@@ -1078,6 +1089,8 @@ def _shot_issues(shots, fmt, end):
                 continue
             d = nxt - t
         src = s.get("src", "?")
+        if s.get("outro"):   # the outro is one unbroken shot, as long as the words said over it
+            continue
         if d < FLASH_CUT_S:
             out.append(issue("WARN", "flash_cut", "edit", f"shot {k + 1} ({src}) is on screen for only {d:.2f} s: a "
                              "flash cut", "give it more words: move the next shot's \"at\" later, or drop this shot",
@@ -1126,19 +1139,24 @@ def check_edit(video, edit_cfg=None, words=None, shots=None, here=None, total=No
             voice_dur = _value(issues, "voice duration", "edit", _duration, here / cfg["voice"])
         if have and video.exists():
             video_dur = _value(issues, "video duration", "edit", _duration, video)
+        clock = _outro_clock(cfg, here, voice_dur)
+        voice_end = voice_dur    # where the last spoken word ends: after the outro's, when there is one
+        if clock:   # the video's own voice ends, then the outro is spoken (short.mp4 is the YouTube version of it)
+            total = clock["length"]["yt"]
+            voice_end = clock["end"]["yt"]
         if total is None and voice_dur:
             total = voice_dur + float(cfg.get("tail", 0.35))
         issues += check_video(video, expect_size=size, skip=None, expect_duration=total, smooth=smooth, where="edit",
                               edit=True)
         _guard(issues, "cut off", "edit", _cut_off_issues, video)
-        if voice_dur and video_dur is not None:
-            if video_dur < voice_dur - 0.15:
+        if voice_end and video_dur is not None:
+            if video_dur < voice_end - 0.15:
                 issues.append(issue("WARN", "voice_cut", "edit", f"the video ({video_dur:.2f} s) ends before the voice "
-                                    f"({voice_dur:.2f} s): the last words are cut off", "re-run edit.py; if it repeats, "
-                                    "check the voice file and \"tail\"", video_dur, voice_dur))
-            elif video_dur > voice_dur + float(cfg.get("tail", 0.35)) + 1.5:
-                issues.append(issue("WARN", "silent_tail", "edit", f"{video_dur - voice_dur:.1f} s of picture after the "
-                                    "voice ends", "end the video with the voice (\"tail\" in edit.json)", voice_dur,
+                                    f"({voice_end:.2f} s): the last words are cut off", "re-run edit.py; if it repeats, "
+                                    "check the voice file and \"tail\"", video_dur, voice_end))
+            elif video_dur > voice_end + (outro.END_PAD if clock else float(cfg.get("tail", 0.35))) + 1.5:
+                issues.append(issue("WARN", "silent_tail", "edit", f"{video_dur - voice_end:.1f} s of picture after the "
+                                    "voice ends", "end the video with the voice (\"tail\" in edit.json)", voice_end,
                                     video_dur))
         info = formats.info(fmt)
         if video_dur and video_dur > info["max_seconds"]:
@@ -1176,10 +1194,11 @@ def check_edit_json(path):
     here = path.parent
     video = here / cfg.get("out", "short.mp4")
     words = _value(issues, "words", "edit", _load_words, cfg, here)
-    total = None
+    total = clock = None
     if _have_ffmpeg() and cfg.get("voice") and (here / cfg["voice"]).exists():
         vd = _value(issues, "voice duration", "edit", _duration, here / cfg["voice"])
-        total = vd + float(cfg.get("tail", 0.35)) if vd else None
+        clock = _outro_clock(cfg, here, vd)
+        total = clock["length"]["yt"] if clock else (vd + float(cfg.get("tail", 0.35)) if vd else None)
     shots = []
     try:
         import edit as _edit
@@ -1189,6 +1208,8 @@ def check_edit_json(path):
             try:
                 if k == 0:
                     t = 0.0
+                elif s.get("outro") and clock:
+                    t = clock["at"]          # starts on the outro's first word, after the video's own voice
                 elif isinstance(at, (int, float)):
                     t = float(at)
                 else:
@@ -1196,7 +1217,7 @@ def check_edit_json(path):
             except SystemExit as e:
                 issues.append(issue("INFO", "check_error", "edit", f"shot {k + 1}: {e}", "fix the shot's \"at\" phrase"))
                 continue
-            shots.append({"t": max(0.0, t), "src": s.get("src")})
+            shots.append({"t": max(0.0, t), "src": s.get("src"), "outro": bool(s.get("outro"))})
     except Exception as e:  # noqa: BLE001
         if RAISE:
             raise

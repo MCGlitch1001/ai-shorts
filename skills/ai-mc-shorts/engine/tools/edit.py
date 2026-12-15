@@ -26,8 +26,13 @@ edit.json:
   ],
   "captions": {"style": "minecraft", "keywords": {"creeper": "g", "boom": "r"}, "y": 1150, "max_words": 3},
   "sounds": [{"at": "level ten", "sound": "levelup", "vol": 0.8}, {"at": 12.4, "sound": "pop"}],
-  "game_audio_db": -14
+  "game_audio_db": -14,
+  "outro": true                               // the video ends on the outro (outro.py): see below
 }
+With "outro": true, the last shot (marked "outro": true) starts 0.4 s after the voice ends and is never split. The
+outro is spoken once per platform (outro.yt.wav / outro.ig.wav, from outro.json), so the edit renders <out>.master.mp4
+(the video, the outro's picture, no voice or captions over it) and then, in tools/ending.py, <out> (YouTube) and
+<stem>.ig.mp4 (Instagram) from it: each with its own voice and captions, fading to black over the last words.
 Shot fields:
   at      where it starts: 0, a phrase from the script ("the fuse starts"; add "#2" for its second time), or seconds
   src     "<scene>/<camera>": a camera video scene.py exported (film it in the same format as the edit)
@@ -641,6 +646,49 @@ def plain_caption(words, font_size=78):
 
 
 # ------------------------------------------------------------------ graphics
+def caption_overlays(words, total, *, sheet, style, keys, ycap, maxw, L, W, H, tmp, offset=0.0, prefix="c"):
+    """The caption images for *words*: [(first second, last second, png)]. *offset*: when the voice that the word times
+    belong to starts on the video's clock (the outro's voice starts after the video's own)."""
+    chunks, cur = [], []
+    for i, w in enumerate(words if style != "none" else []):
+        cur.append(i)
+        if (w.get("w") and w["w"][-1] in ".,:;?!") or len(cur) == maxw or i == len(words) - 1:
+            chunks.append(cur)
+            cur = []
+    ovl = []
+    for ci, ch in enumerate(chunks):
+        t0 = offset if ci == 0 else max(offset, offset + words[ch[0]]["t0"] - CAP_LEAD)
+        t1 = offset + words[chunks[ci + 1][0]]["t0"] - CAP_LEAD if ci + 1 < len(chunks) else min(total, offset + words[ch[-1]]["t1"] + 0.6)
+        ws = [(re.sub(r"[.,:;?!\"]+$", "", re.sub(r"^[\"']+", "", words[i]["w"])).upper(), keys.get(norm(words[i]["w"]), "w")) for i in ch]
+        if style == "minecraft":
+            im = mc_caption(sheet, ws, L["cap_scale"])
+            if im.width > L["cap_max_w"]:
+                im = mc_caption(sheet, ws, L["cap_small"])
+        else:
+            im = plain_caption(ws, L["cap_font"])
+        framecheck.begin(f"caption \"{' '.join(w for w, _ in ws)}\"", t0)
+        framecheck.check(im, (W - im.width) / 2, ycap, (W, H))
+        p = Path(tmp) / f"{prefix}{ci:03d}.png"
+        im.save(p)
+        ovl.append((t0, t1, p))
+    return ovl
+
+
+def caption_style(cfg, L, extra_keys=None):
+    """(style, Minecraft font sheet or None, key word colours, caption y, words per caption) for an edit's captions."""
+    cc = cfg.get("captions", {})
+    if cc is False or cc is None:
+        cc = {"style": "none"}
+    style = cc.get("style", "minecraft")
+    sheet = font_sheet() if style == "minecraft" else None
+    if style == "minecraft" and sheet is None:
+        print("note: Minecraft font not found (start the game once or pass --mc-dir); using plain captions")
+        style = "plain"
+    keys = {norm(k): v for k, v in cc.get("keywords", {}).items()}
+    keys.update({norm(k): v for k, v in (extra_keys or {}).items()})
+    return style, sheet, keys, cc.get("y", L["cap_y"]), cc.get("max_words", L["max_words"])
+
+
 def pixel_burst(folder, frames=10, size=None):
     """A white blocky burst (big square pixels flying out from the middle and fading) as a see-through video of the
     video's size (default the short 1080x1920), laid over a cut: the punchy reveal the best Minecraft explainers use."""
@@ -894,13 +942,25 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
             words = fix_spelling(words, (here / cfg["script"]).read_text(encoding="utf-8"))
         with open(here / (cfg.get("words") or "words.json"), "w", encoding="utf-8") as wf:
             json.dump(words, wf, indent=0, ensure_ascii=False)
-    total = dur(voice) + float(cfg.get("tail", 0.35))
+    timeline = None
+    if cfg.get("outro"):
+        # the outro is spoken after the voice, once per platform; the video here runs long enough for the longest
+        # one, and ending.py cuts each platform's own length (with its words, captions and the fade) from it
+        problems = outro.folder_issues(here)
+        timeline = None if problems else outro.folder_timeline(here, dur(voice), estimate=False)
+        if timeline is None:
+            sys.exit("\n".join(problems) or "the outro voices are missing: run mcs.py voice")
+        total = timeline["total"]
+    else:
+        total = dur(voice) + float(cfg.get("tail", 0.35))
 
     # shots on the voice clock
     shots = []
     for k, s in enumerate(cfg["shots"]):
         at = s.get("at", 0)
         t = 0.0 if k == 0 else (float(at) if isinstance(at, (int, float)) else phrase_time(words, at) - CUT_LEAD)
+        if timeline and s.get("outro"):
+            t = timeline["at"]     # the outro's shot starts on the outro's first word, wherever the storyboard guessed
         shots.append({**s, "t": max(0.0, t)})
     retain = bool(cfg.get("retention")) and fmt == "short"
     brand = retention.load_config(overrides={k: cfg[k] for k in ("bgm", "bgm_lufs") if k in cfg})
@@ -1087,29 +1147,8 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
         style = "plain"
     if retain and style == "minecraft" and not keys:
         print('WARNING: no key words are coloured: fill "captions": {"keywords": {...}} from the script (references/edit.md)')
-    chunks, cur = [], []
-    for i, w in enumerate(words if style != "none" else []):
-        cur.append(i)
-        if (w.get("w") and w["w"][-1] in ".,:;?!") or len(cur) == maxw or i == len(words) - 1:
-            chunks.append(cur)
-            cur = []
-    ovl = []
     framecheck.reset()
-    for ci, ch in enumerate(chunks):
-        t0 = 0.0 if ci == 0 else max(0.0, words[ch[0]]["t0"] - CAP_LEAD)
-        t1 = words[chunks[ci + 1][0]]["t0"] - CAP_LEAD if ci + 1 < len(chunks) else min(total, words[ch[-1]]["t1"] + 0.6)
-        ws = [(re.sub(r"[.,:;?!\"]+$", "", re.sub(r"^[\"']+", "", words[i]["w"])).upper(), keys.get(norm(words[i]["w"]), "w")) for i in ch]
-        if style == "minecraft":
-            im = mc_caption(sheet, ws, L["cap_scale"])
-            if im.width > L["cap_max_w"]:
-                im = mc_caption(sheet, ws, L["cap_small"])
-        else:
-            im = plain_caption(ws, L["cap_font"])
-        framecheck.begin(f"caption \"{' '.join(w for w, _ in ws)}\"", t0)
-        framecheck.check(im, (W - im.width) / 2, ycap, (W, H))
-        p = Path(tmp) / f"c{ci:03d}.png"
-        im.save(p)
-        ovl.append((t0, t1, p))
+    ovl = caption_overlays(words, total, sheet=sheet, style=style, keys=keys, ycap=ycap, maxw=maxw, L=L, W=W, H=H, tmp=tmp)
     cur_v = joined
     for b0 in range(0, len(ovl), 25):
         batch = ovl[b0:b0 + 25]
@@ -1209,8 +1248,18 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
     fl = [f"[0:a]aresample=48000:async=1:first_pts=0,volume={gdb}dB[g]", "[1:a]aresample=48000[vo]"] + [f"[{i}:a]anull[x{i}]" for i in range(2, n)]
     fl.append("[g][vo]" + "".join(f"[x{i}]" for i in range(2, n)) + f"amix=inputs={n}:normalize=0,asetpts=N/SR/TB,apad=whole_dur={total:.3f},"
               f"atrim=0:{total:.3f},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]")   # loudnorm runs at 192 kHz: resample back
+    final_out = out
+    if timeline:   # what was mixed so far is the master: the video up to the outro, plus the outro's picture
+        import ending
+        out = ending.master_path(final_out)
     run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fl), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac",
          "-ar", "48000", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", str(out)])
+    if timeline:   # each platform's outro words, captions and fade go on a copy of it
+        progress.report(0.9, "outro for each platform")
+        for variant, path in ending.render_all(here, cfg, timeline, master=out, final=final_out, tmp=tmp).items():
+            print(f"wrote {path} (the {outro.NAMES[variant]} version)")
+        out = final_out
+        total = timeline["length"]["yt"]   # short.mp4 is the YouTube version: the checks below look at it
 
     progress.report(0.92, "checking the video")
     # a frame just after every cut, to check before anyone watches it (thumbnails in the video's own shape)
@@ -1225,7 +1274,7 @@ def build(cfg, here, voice, out, scenes_dir, tmp, check_only=False):
     for i, im in enumerate(ims):
         sheet_img.paste(im, ((i % cols) * tw, (i // cols) * th))
     sheet_path = out.with_name(out.stem + "_cuts.png")
-    out.with_name(out.stem + "_fx.json").write_text(json.dumps({"skip": fx_windows}, indent=0))
+    out.with_name(out.stem + "_fx.json").write_text(json.dumps({"skip": fx_windows, **({"outro_at": round(timeline["at"], 3)} if timeline else {})}, indent=0))
     sheet_img.save(sheet_path)
     out.with_name(out.stem + "_frame.json").write_text(json.dumps(framecheck.found(), indent=1))
     lufs = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(out), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr

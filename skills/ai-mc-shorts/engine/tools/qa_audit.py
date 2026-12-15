@@ -22,7 +22,7 @@ import outro  # noqa: E402
 
 DURATION_HARD = (48.0, 65.0)
 DURATION_TARGET = (55.0, 62.0)
-OUTRO_S = 3.0                  # the fixed outro comes on top of both ranges
+OUTRO_S = 3.0                  # a script that still ends on the old one-line outro: that line comes on top of both ranges
 AVG_SHOT_MAX = 2.4
 DEAD_ZONE_MAX = 4.0
 SILENCE_MAX = 0.5
@@ -126,15 +126,19 @@ def audit(video: Path, voice: Optional[Path] = None) -> dict[str, Any]:
     seconds = duration(video)
     metrics["duration_s"] = round(seconds, 2)
     script = video.parent / "script.txt"
+    fx = _sidecar(video, "_fx.json") or {}
+    outro_at = fx.get("outro_at")      # where the outro starts (edit.py writes it): it comes on top of both ranges
     body = seconds
-    if script.is_file() and outro.has(script.read_text(encoding="utf-8", errors="replace")):
+    if isinstance(outro_at, (int, float)):
+        body = float(outro_at)
+        metrics["outro_at_s"] = round(body, 2)
+    elif script.is_file() and outro.has(script.read_text(encoding="utf-8", errors="replace")):
         body -= OUTRO_S
     if not DURATION_HARD[0] <= body <= DURATION_HARD[1]:
         add("FAIL", "duration", f"{seconds:.1f} s is outside {DURATION_HARD[0]:.0f}-{DURATION_HARD[1]:.0f} s")
     elif not DURATION_TARGET[0] <= body <= DURATION_TARGET[1]:
         add("WARN", "duration", f"{seconds:.1f} s is off the {DURATION_TARGET[0]:.0f}-{DURATION_TARGET[1]:.0f} s target")
 
-    fx = _sidecar(video, "_fx.json") or {}
     planned = [(w[0] + w[1]) / 2 for w in fx.get("skip", []) if len(w) > 2 and w[2] in ("cut", "whip")]
     cuts = find_cuts(frame_changes(video), planned)
     edges = [0.0] + [c for c in cuts if 0.1 < c < seconds - 0.1] + [seconds]
@@ -144,6 +148,8 @@ def audit(video: Path, voice: Optional[Path] = None) -> dict[str, Any]:
     if average > AVG_SHOT_MAX:
         add("FAIL", "pacing", f"average shot is {average:.2f} s (max {AVG_SHOT_MAX} s)")
     for a, b in zip(edges, edges[1:]):
+        if isinstance(outro_at, (int, float)) and a >= float(outro_at) - 0.5:
+            continue    # the outro is one unbroken shot of the player jumping, as long as its words
         if b - a > DEAD_ZONE_MAX:
             add("FAIL", "dead_zone", f"no cut from {a:.1f} to {b:.1f} s ({b - a:.1f} s, max {DEAD_ZONE_MAX} s)")
 

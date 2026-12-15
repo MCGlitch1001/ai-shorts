@@ -21,7 +21,7 @@ verified, so never reuse one without testing it.
 ## The script: 6 paragraphs, one per beat
 
 135-175 spoken words, about 55-62 s at 165 words a minute. A blank line separates beats, one sentence per line.
-The fixed outro line (SKILL.md, Outro) is added after the closer; it is not one of the six and adds about 3 s.
+The outro (SKILL.md, Outro) is spoken after the closer; it is not one of the six and adds about 5 s.
 `python3 mcs.py template script --write --project <project>` writes the brief for the project's archetype.
 
 | Beat | When | What it does | Longest |

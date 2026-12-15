@@ -47,15 +47,32 @@ Read `references/archetypes.md` before writing. In short:
 
 ## Outro (every video)
 
-Every video, Short or wide, ends on the same outro: the voice says **"Make sure to like and share the video!"** while
-the player keeps hopping here and there and punching the air for the whole outro, looking up into a camera set a little above head height.
+Every video, Short or wide, ends on the same outro while the player keeps hopping here and there and punching the air,
+looking up into a camera set a little above head height. The outro is **filmed once** and **said twice**, one version
+per platform, and the picture and sound fade to black over the last words:
 
-- **The line:** `mcs.py script` adds it to the end of `script.txt`. Don't write your own ending of this kind, and
-  don't change the words. The script rules (word count, beats) don't count it.
-- **The scene:** `mcs.py template plan outro --write`. You choose the `"set"` / `"stage"` so it matches the video's
-  world (the arena, the build, the biome). Keep the `walk`, `jump` and `swing` actions and the `outro` camera: `check` fails
-  without them. Keep the set clear between the player and the camera (z 0 to 6).
-- **Edit:** one unbroken shot, `outro/outro`, on the line's first word. The storyboard and edit templates do this.
+| Platform | File | The voice says |
+|---|---|---|
+| YouTube | `short.mp4` | "Like, subscribe, and send this to your **\<adjective\>** friend who also plays Minecraft!" |
+| Instagram | `short.ig.mp4` | "Like, follow, and send this to your **\<adjective\>** friend who also plays Minecraft!" |
+
+- **The adjective is yours:** write `outro.json` (`{"adjective": "noob"}`) before the voice step: one to three words about
+  the kind of player who should get THIS video (noob, creeper-scared, redstone-obsessed, lag-hating, AFK-farm...).
+  Describe a player, never claim anything ("best", "only" are refused). `mcs.py script` fails until it is valid.
+- **The words are not in `script.txt`:** don't write an ending of this kind and don't change the lines. `mcs.py voice` makes
+  the video's voice and then `outro.yt.wav` / `outro.ig.wav` (same voice, lengths in `outro.json`). The script rules
+  (word count, beats) never count the outro.
+- **The scene:** `mcs.py template plan outro --write`, sized to the longer of the two lines. You choose the `"set"` /
+  `"stage"` so it matches the video's world (the arena, the build, the biome). Keep the `walk`, `jump` and `swing` actions
+  and the `outro` camera: `check` fails without them. Keep the set clear between the player and the camera (z 0 to 6).
+- **Edit:** one unbroken shot, `outro/outro`, starting 0.4 s after the video's last word (`"outro": true` in its edit
+  shot; the storyboard and edit templates do this). `mcs.py edit` renders the video once up to the outro
+  (`short.master.mp4`: the outro's picture, no voice, no captions) and then makes each platform's file from it in about
+  15 s: its voice at the video's own loudness, its captions (Minecraft font; "like", "subscribe", "follow" red, the
+  adjective yellow), and the fade. The fade starts 0.3 s before the last word ends, lasts 0.5 s, and the video ends on black.
+- **A channel's handle:** a finish step can add an account handle per platform in the same pass:
+  `ending.render_variant(project, edit_cfg, "yt", dst, overlay=(png, x, y))`. The handle fades with the picture. Nothing else is
+  filmed or edited twice.
 
 ## The loop (follow it exactly)
 

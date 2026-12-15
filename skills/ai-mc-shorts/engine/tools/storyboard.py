@@ -44,8 +44,6 @@ def phrase_at(seq: list[str], i: int) -> str:
 def beat_spans(script: str, words: list[dict]) -> list[dict[str, Any]]:
     """Each beat's word range and times, by counting the script's words into the timed words."""
     paras = retention.split_beats(outro.strip(script))
-    if outro.has(script):
-        paras.append(outro.LINE)
     counts = [len([t for t in p.split() if norm(t)]) for p in paras]
     total = sum(counts) or 1
     timed = len(words)
@@ -55,8 +53,6 @@ def beat_spans(script: str, words: list[dict]) -> list[dict[str, Any]]:
         done += n
         i1 = max(i0 + 1, min(timed, round(done * timed / total)))
         name = retention.BEATS[k] if k < len(retention.BEATS) else f"beat{k + 1}"
-        if outro.has(script) and k == len(paras) - 1:
-            name = outro.SCENE
         spans.append({"name": name, "i0": i0, "i1": i1, "t0": words[i0]["t0"], "t1": words[i1 - 1]["t1"], "text": para})
     return spans
 
@@ -79,8 +75,10 @@ def _chunk(words: list[dict], i0: int, i1: int, t_end: float) -> list[tuple[int,
     return out
 
 
-def generate(script: str, archetype: str, words: Optional[list[dict]] = None, wpm: float = retention.WPM) -> dict:
-    """A valid starting storyboard. The writer then fills in what is on screen and the overlays."""
+def generate(script: str, archetype: str, words: Optional[list[dict]] = None, wpm: float = retention.WPM,
+             outro_spoken: Optional[dict[str, float]] = None) -> dict:
+    """A valid starting storyboard. The writer then fills in what is on screen and the overlays. *outro_spoken*: how
+    long each platform's outro is spoken (outro.VARIANTS); the video then ends on the outro shot, after the voice."""
     if archetype not in retention.ARCHETYPES:
         raise ValueError(f"unknown archetype {archetype!r}")
     estimated = words is None
@@ -90,18 +88,13 @@ def generate(script: str, archetype: str, words: Optional[list[dict]] = None, wp
     spans = beat_spans(script, words)
     seq = [norm(str(w["w"])) for w in words]
     total = words[-1]["t1"] + TAIL
+    clock = outro.timeline(words[-1]["t1"], outro_spoken) if outro_spoken else None
+    if clock:
+        total = clock["total"]
     shots: list[dict[str, Any]] = []
     cycle = ["aerial", "close", "wide", "hud"]
     for k, span in enumerate(spans):
-        t_end = spans[k + 1]["t0"] if k + 1 < len(spans) else total
-        if span["name"] == outro.SCENE:   # one unbroken shot of the player, facing the camera
-            shots.append({
-                "id": len(shots) + 1, "beat": span["name"], "at": phrase_at(seq, span["i0"]),
-                "t0": round(span["t0"], 3), "words": outro.LINE, "shot_type": "wide", "camera": "moving",
-                "src": f"{outro.SCENE}/{outro.CAMERA}", "start": outro.START, "lighting": "day",
-                "on_screen": "the player jumps and punches the air, looking into the camera", "overlays": [],
-            })
-            continue
+        t_end = spans[k + 1]["t0"] if k + 1 < len(spans) else (clock["at"] if clock else total)
         for i0, i1 in _chunk(words, span["i0"], span["i1"], t_end):
             n = len(shots)
             shot_type = "close" if n == 0 else cycle[(n - 1) % len(cycle)]
@@ -115,6 +108,13 @@ def generate(script: str, archetype: str, words: Optional[list[dict]] = None, wp
                 "start": 0 if n == 0 else max(0, round((words[i0]["t0"] - span["t0"]) * 20)), "lighting": "day",
                 "on_screen": "TODO: what this line shows", "overlays": [],
             })
+    if clock:   # one unbroken shot of the player facing the camera, over both platforms' outro words
+        shots.append({
+            "id": len(shots) + 1, "beat": outro.SCENE, "at": round(clock["at"], 3), "t0": round(clock["at"], 3),
+            "words": outro.line("yt", "<adjective>"), "shot_type": "wide", "camera": "moving",
+            "src": f"{outro.SCENE}/{outro.CAMERA}", "start": outro.START, "lighting": "day",
+            "on_screen": "the player jumps and punches the air, looking into the camera", "overlays": [],
+        })
     for a, b in zip(shots, shots[1:]):
         a["t1"] = b["t0"]
     shots[-1]["t1"] = round(total, 3)
@@ -125,7 +125,8 @@ def generate(script: str, archetype: str, words: Optional[list[dict]] = None, wp
         "frame_0_hook_shot": {"src": "hook/hook", "kind": "motion", "payoff_by_s": 0.5,
                               "description": "TODO: the oversized or moving thing on frame 0"},
         "beats": [{"name": s["name"], "t0": round(s["t0"], 3), "t1": round(s["t1"], 3), "text": s["text"]}
-                  for s in spans],
+                  for s in spans] + ([{"name": outro.SCENE, "t0": round(clock["at"], 3), "t1": round(total, 3),
+                                       "text": outro.line("yt", "<adjective>")}] if clock else []),
         "shots": shots,
     }
 
@@ -179,6 +180,9 @@ def validate(board: Any) -> list[dict[str, str]]:
             bad(f"shot {k}: needs t0 < t1 in seconds")
             continue
         length = t1 - t0
+        if s.get("beat") == outro.SCENE:   # the outro is one shot as long as its words, and the fade after them
+            todo += str(s.get("on_screen", "")).startswith("TODO")
+            continue
         lengths.append(length)
         types.append(s.get("shot_type"))
         cap = MAX_STATIC if s.get("camera") == "static" else MAX_MOVING
@@ -225,6 +229,8 @@ def compile_edit(board: dict, out: str = "short.mp4") -> dict:
         for key in ("band", "whip", "burst", "speed", "shake", "punch", "split", "grade", "zoom"):
             if key in s:
                 shot[key] = s[key]
+        if s.get("beat") == outro.SCENE:
+            shot["outro"] = True    # starts on the outro's first word and is never split or cut short
         shots.append(shot)
         for ov in s.get("overlays", []):
             g = {key: val for key, val in ov.items() if key != "offset"}
@@ -233,9 +239,12 @@ def compile_edit(board: dict, out: str = "short.mp4") -> dict:
                 g["offset"] = ov["offset"]
             g.setdefault("dur", round(min(overlays.DEFAULT_DUR[ov["kind"]], s["t1"] - s["t0"]), 3))
             graphics.append(g)
-    return {"format": "short", "voice": "voice.wav", "script": "script.txt", "words": "words.json", "out": out,
-            "scenes": "scenes", "retention": True, "archetype": board["archetype"], "shots": shots,
-            "captions": {"style": "minecraft", "keywords": {}}, "graphics": graphics, "sounds": []}
+    cfg = {"format": "short", "voice": "voice.wav", "script": "script.txt", "words": "words.json", "out": out,
+           "scenes": "scenes", "retention": True, "archetype": board["archetype"], "shots": shots,
+           "captions": {"style": "minecraft", "keywords": {}}, "graphics": graphics, "sounds": []}
+    if any(s.get("outro") for s in shots):
+        cfg["outro"] = True      # the voices and words are in outro.json (see outro.py)
+    return cfg
 
 
 def enforce_pacing(shots: list[dict], words: list[dict], total: float) -> tuple[list[dict], list[str]]:
@@ -247,6 +256,10 @@ def enforce_pacing(shots: list[dict], words: list[dict], total: float) -> tuple[
     k = 0
     while k < len(queue):
         s = queue[k]
+        if s.get("outro"):
+            out.append(s)
+            k += 1
+            continue
         end = queue[k + 1]["t"] if k + 1 < len(queue) else total
         cap = MAX_MOVING if s.get("camera") == "moving" else MAX_STATIC
         length = end - s["t"]

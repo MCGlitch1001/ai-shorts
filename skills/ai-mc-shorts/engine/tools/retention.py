@@ -315,7 +315,7 @@ def lint_script(text: str, archetype: str = "exploit_compact", catalyst: str = D
         raise ValueError(f"unknown archetype {archetype!r}: use one of {', '.join(ARCHETYPES)}")
     if catalyst not in CATALYSTS:
         raise ValueError(f"unknown comment catalyst {catalyst!r}: use one of {', '.join(CATALYSTS)}")
-    had_outro, text = outro.has(text), outro.strip(text)
+    text = outro.strip(text)    # a script an older version ended on the old outro line: it is not judged, and not kept
     issues = check_script_text(text, catalyst, gag, wpm)
     revised, changes = text, []
     if revise and any(i["level"] == "FAIL" for i in issues):
@@ -324,8 +324,6 @@ def lint_script(text: str, archetype: str = "exploit_compact", catalyst: str = D
             issues = check_script_text(revised, catalyst, gag, wpm)
         else:
             revised = text
-    if had_outro:
-        revised = outro.append(revised)
     fails = [i for i in issues if i["level"] == "FAIL"]
     return {"ok": not fails, "issues": issues, "revised": revised, "changes": changes,
             "brief": writing_brief(archetype, catalyst, fails) if fails else ""}
