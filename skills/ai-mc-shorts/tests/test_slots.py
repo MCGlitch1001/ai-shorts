@@ -130,5 +130,21 @@ class ReadingTest(unittest.TestCase):
         self.assertTrue(0 < available <= total)
 
 
+class SceneNameTest(SlotsCase):
+    def test_same_scene_in_two_projects_gets_two_game_names(self):
+        import json
+        paths = []
+        for proj in ("62-wither", "64-creeper"):
+            f = self.root.parent / "videos" / proj / "plans" / "payoff.json"
+            f.parent.mkdir(parents=True)
+            f.write_text(json.dumps({"length": 40, "cameras": [{"name": "wide", "pos": [0, 2, 5]}]}))
+            paths.append(str(f))
+        plans = scene.load_plans(paths, write_expanded=True)
+        self.assertEqual([name for _, name, _ in plans], ["payoff", "payoff"])   # out/<name>/ stays the scene's
+        self.assertEqual([d["name"] for _, _, d in plans], ["62-wither__payoff", "64-creeper__payoff"])
+        self.assertEqual([p.name for p, _, _ in plans], ["62-wither__payoff.json", "64-creeper__payoff.json"])
+        self.assertEqual(json.loads(plans[0][0].read_text())["name"], "62-wither__payoff")   # what the game reads
+
+
 if __name__ == "__main__":
     unittest.main()

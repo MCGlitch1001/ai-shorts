@@ -25,7 +25,7 @@
 
 Formats: a plan's top-level "format" ("short" or "wide", tools/formats.py) sets its export size; an explicit
 "export": {"width", "height"} always wins. The size is always written into the plan the game receives
-(run/scene-engine/expanded/<plan>.json), since the game alone would default to 1080x1920.
+(run/scene-engine/expanded/<project>__<scene>.json), since the game alone would default to 1080x1920.
 
 How it works: the game runs the mod in watch-folder mode. This script copies each plan into
 run/scene-engine/inbox/, waits for run/scene-engine/out/<name>/status.json to say "done" or "failed", checks the
@@ -1409,9 +1409,10 @@ def load_plans(plan_paths, write_expanded=True, default_format=None, default_sha
     """Read and expand a list of plan JSON paths into [(path, name, dict), ...].
 
     Every plan comes out with its "format" and export size filled in (apply_format; *default_format* is the
-    format of plans that set neither). A plan that had anything added (visuals, moves, sugar, its size) is written
-    to run/scene-engine/expanded/<file> (with write_expanded) and that copy is the path returned, so the file the
-    game reads carries the size too. *default_shaders* (True/False) fills in "export": {"shaders"} where a plan
+    format of plans that set neither). With write_expanded every plan is written to
+    run/scene-engine/expanded/<project>__<scene>.json, its "name" set to <project>__<scene> (game_name), and that
+    copy is the path returned: the game reads the size from it and files the scene under that name. The name
+    returned beside it is the plain scene name (out/<name>/). *default_shaders* (True/False) fills in "export": {"shaders"} where a plan
     doesn't set it (None leaves it out)."""
     plans = []
     sys.path.insert(0, str(ROOT / "tools"))
@@ -1451,6 +1452,12 @@ def load_plans(plan_paths, write_expanded=True, default_format=None, default_sha
         if default_shaders is not None and "shaders" not in d["export"]:   # the default look: shaders on
             d["export"] = {**d["export"], "shaders": bool(default_shaders)}
             changed = True
+        name = d.get("name") or orig_path.stem
+        if write_expanded:
+            # the game names its folders after the plan's "name": make it the project's and the scene's, so two
+            # videos with a scene of the same name (payoff, reset, outro) never share cameras or clips
+            d["name"] = game_name(orig_path, name)
+            changed = True
         if changed:
             # looks paths stay relative to the original plan's folder
             if d.get("looks"):
@@ -1468,10 +1475,19 @@ def load_plans(plan_paths, write_expanded=True, default_format=None, default_sha
             if write_expanded:
                 exp = ENGINE / "expanded"
                 exp.mkdir(parents=True, exist_ok=True)
-                path = exp / orig_path.name
+                path = exp / f"{d['name']}.json"
                 path.write_text(json.dumps(d, indent=1), encoding="utf-8")
-        plans.append((path, d.get("name") or orig_path.stem, d))
+        plans.append((path, name, d))
     return plans
+
+
+def game_name(plan_path, scene):
+    """The name the game files a scene under: <project>__<scene>. The project is the folder that holds plans/
+    (or the plan's own folder when it isn't in a plans/ folder)."""
+    import re
+    folder = plan_path.parent.parent if plan_path.parent.name == "plans" else plan_path.parent
+    safe = lambda s: re.sub(r"[^A-Za-z0-9._-]+", "_", s).strip("._") or "plan"
+    return f"{safe(folder.name)}__{safe(str(scene))}"
 
 
 def _pixels(v):
@@ -1618,7 +1634,8 @@ def run(args):
             NOW[:] = [index, len(plans), name]
             scene_progress(0, "starting")
             say(f"== {name} ({path.name})")
-            out, gout = out_root / name, GAME_OUT / name
+            gname = d["name"]   # the game's name for this scene: project and scene (load_plans)
+            out, gout = out_root / name, GAME_OUT / gname
             out.mkdir(parents=True, exist_ok=True)
             ticks = d.get("warmup", 60) + d.get("lead", 20) + d.get("length", 0) + d.get("tail", 20)
             slow = d.get("slow", [])   # "slow" windows take (20 / rate) times longer in real time
@@ -1627,9 +1644,10 @@ def run(args):
             preview = getattr(args, "preview", False)
             if not args.export and not (preview and (out / "replay.zip").exists() and (out / "log.json").exists()):
                 start(None, quiet=True, username=username, looks=looks, shaders=False, headless=use_headless)   # record without shaders (lighter)
+                shutil.rmtree(gout, ignore_errors=True)   # start clean: nothing left from an earlier take of this scene
                 ok = False
                 for take in range(1, args.retakes + 1):
-                    ok, err = run_step(path, name, "record", 300 + ticks // 20 * 4, (0.05, 0.45), ticks / 20 + 10)
+                    ok, err = run_step(path, gname, "record", 300 + ticks // 20 * 4, (0.05, 0.45), ticks / 20 + 10)
                     if not ok:
                         say(f"  record failed: {err}")
                         if "stuck" in (err or "") or "closed" in (err or ""):
@@ -1654,8 +1672,10 @@ def run(args):
                     path = preview_plan(path, d)
                 start(None, quiet=True, username=username, looks=looks,
                       shaders=False if preview else bool(d.get("export", {}).get("shaders")), headless=use_headless)
+                # start clean, so a camera the plan no longer has can't leave its old clip to be copied back
+                shutil.rmtree(gout, ignore_errors=True)
                 gout.mkdir(parents=True, exist_ok=True)
-                for f in ("replay.zip", "log.json"):        # export only: bring the recording to the game side
+                for f in ("replay.zip", "log.json"):        # bring the recording (just copied to out/) to the game side
                     if (out / f).exists():
                         shutil.copy2(out / f, gout / f)
                 override = out / "cameras.json"               # camera overrides go in out/<name>/cameras.json
@@ -1678,7 +1698,7 @@ def run(args):
                 for c in d.get("cameras", []):
                     for folder in ((gout,) if preview else (out, gout)):   # a preview never touches the real videos
                         (folder / f"{c['name']}.mp4").unlink(missing_ok=True)
-                ok, err = run_step(path, name, "export", 600 + 180 * len(d.get("cameras", [])), (0.45, 0.9),
+                ok, err = run_step(path, gname, "export", 600 + 180 * len(d.get("cameras", [])), (0.45, 0.9),
                                    ticks / 20 * max(1, len(d.get("cameras", []))))
                 if not ok:
                     say(f"  export failed: {err}")
@@ -1693,7 +1713,8 @@ def run(args):
                 scene_progress(0.9, "checking")
                 sync(gout, out, skip=("replay.zip", "log.json", "cameras.json"))
                 # what the editor needs to find moments in the videos: the plan and the cameras as exported
-                shutil.copy2(path, out / "plan.json")
+                (out / "plan.json").write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), "name": name},
+                                                          indent=1), encoding="utf-8")
                 used = json.loads((gout / "cameras.json").read_text()) if (gout / "cameras.json").exists() else d.get("cameras", [])
                 (out / "cameras_used.json").write_text(json.dumps(used, indent=1))
                 shutil.rmtree(out / "frames", ignore_errors=True)

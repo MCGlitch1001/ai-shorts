@@ -177,7 +177,7 @@ second, counted on the server from t = 0.
 | `"wide"` | 1920x1080, 16:9 | normal long-form YouTube videos (`references/wide.md`) |
 
 `tools/formats.py` holds the formats. `scene.py` always writes the size into the plan the game receives
-(`run/scene-engine/expanded/<plan>.json`, also copied to `out/<name>/plan.json`): the game reads only
+(`run/scene-engine/expanded/<project>__<scene>.json`, also copied to `out/<name>/plan.json`): the game reads only
 `export.width`/`height` and would default to 1080x1920. An explicit export size always wins; `scene.py --format wide`
 is the default for plans with neither. `check` warns when one plan's cameras mix shapes (the edit centre-crops a
 camera whose shape differs from the video's) and fails on a non-positive size. `--preview` films at a quarter of the
