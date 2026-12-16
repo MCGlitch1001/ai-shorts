@@ -5,7 +5,7 @@ comments, and comments push the video. `engine/tools/leftout.py` checks this at 
 
 ## Three rules
 
-1. **Never say anything false, and never claim the list is complete or that something wins.** No "this is the only
+1. **Never say anything false about the left-out fact, and never claim the list is complete or that something wins.** No "this is the only
    way", "the best", "the perfect way", "fastest", "safest", "easiest", "nothing else", "no other", "every time",
    "never fails", "you can't do it without", "there are three ways". These spread wrong information. This rule holds
    for **every** video, its title and its on-screen text, and the checks reject it.

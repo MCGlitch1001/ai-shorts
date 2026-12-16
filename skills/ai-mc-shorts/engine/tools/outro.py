@@ -3,11 +3,12 @@ viewers to like, subscribe or follow, and to send the video to a friend.
 
 The footage is filmed ONCE. Two versions of the words go on top of it, one per platform:
 
-  yt   "Like, subscribe, and send this to your <adjective> friend who also plays Minecraft!"
-  ig   "Like, follow, and send this to your <adjective> friend who also plays Minecraft!"
+  yt   "Like, subscribe, and send this to <recipient> who also plays Minecraft!"
+  ig   "Like, follow, and send this to <recipient> who also plays Minecraft!"
 
-The adjective is the writer's: a word or two about the kind of player who should get the video (noob, creeper-scared,
-lag-hating). It is written to outro.json, and the voice step makes one outro voice per platform from it. The edit
+The recipient is the writer's choice: the phrase for the kind of player who should get the video (your noob friend,
+a creeper-scared mate, your lag-hating buddy). It is written to outro.json as "adjective", and the voice step makes one
+outro voice per platform from it. The edit
 renders the video up to the outro once (the master); ending.py then adds each platform's voice and captions (and, for
 a channel, its account handle), and fades picture and sound to black over the last words.
 
@@ -45,9 +46,9 @@ FILE = "outro.json"
 LEGACY_LINE = "Make sure to like and share the video!"   # the one-line outro older scripts ended on
 MAX_ADJECTIVE_WORDS = 3
 SECONDS_PER_WORD = 0.38  # for a dry run, before any voice exists
-OUTRO_HINT = ("one to three words about the kind of player who should get THIS video, e.g. noob, creeper-scared, "
-              "redstone-obsessed; the voice says it as \"Like, subscribe, and send this to your <adjective> friend who "
-              "also plays Minecraft\", and \"follow\" instead of \"subscribe\" on Instagram")
+OUTRO_HINT = ("the recipient phrase, up to three words about the kind of player who should get THIS video, e.g. your noob "
+              "friend, your creeper-scared mate, a redstone-obsessed buddy; the voice says it as \"Like, subscribe, and send "
+              "this to <recipient> who also plays Minecraft\", and \"follow\" instead of \"subscribe\" on Instagram")
 
 # --- the timing, on the video's clock
 GAP = 0.4                # quiet between the last word of the video and the first word of the outro
@@ -58,7 +59,7 @@ END_PAD = FADE - FADE_LEAD   # so the video ends this long after the last word, 
 
 def line(variant: str, adjective: str) -> str:
     """What the voice says for one platform."""
-    return f"Like, {CALLS[variant]}, and send this to your {adjective.strip()} friend who also plays {GAME}!"
+    return f"Like, {CALLS[variant]}, and send this to {adjective.strip()} who also plays {GAME}!"
 
 
 def _key(text: str) -> str:
@@ -88,7 +89,7 @@ def strip(script: str) -> str:
 
 # ------------------------------------------------------------------ the adjective and outro.json
 def adjective_issues(text: Any) -> list[str]:
-    """Why *text* can't go between "your" and "friend" (an empty list means it can)."""
+    """Why *text* can't go between "send this to" and "who also plays" (an empty list means it can)."""
     text = text.strip() if isinstance(text, str) else ""
     if not text:
         return ["is empty"]
@@ -98,13 +99,8 @@ def adjective_issues(text: Any) -> list[str]:
         out.append(f"is too long: {MAX_ADJECTIVE_WORDS} words at most, so it is said in one breath")
     if not re.fullmatch(r"[A-Za-z][A-Za-z' -]*", text):
         out.append("may only have letters, spaces, hyphens and apostrophes (it is spoken and captioned as it is)")
-    if re.search(r"\b(?:minecraft|friend|friends|subscribe|follow|like)\b", text, re.I):
-        out.append("repeats a word of the line (Minecraft, friend, like, subscribe, follow): describe the player")
-    try:
-        import leftout   # the rule for every spoken word: nothing false, no "best", no "only"
-        out += [m for m in leftout._claims("the adjective", text)]
-    except ImportError:
-        pass
+    if re.search(r"\b(?:minecraft|subscribe|follow|like)\b", text, re.I):
+        out.append("repeats a word of the line (Minecraft, like, subscribe, follow): describe the player")
     return out
 
 

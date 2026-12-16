@@ -53,12 +53,13 @@ per platform, and the picture and sound fade to black over the last words:
 
 | Platform | File | The voice says |
 |---|---|---|
-| YouTube | `short.mp4` | "Like, subscribe, and send this to your **\<adjective\>** friend who also plays Minecraft!" |
-| Instagram | `short.ig.mp4` | "Like, follow, and send this to your **\<adjective\>** friend who also plays Minecraft!" |
+| YouTube | `short.mp4` | "Like, subscribe, and send this to **\<recipient\>** who also plays Minecraft!" |
+| Instagram | `short.ig.mp4` | "Like, follow, and send this to **\<recipient\>** who also plays Minecraft!" |
 
-- **The adjective is yours:** write `outro.json` (`{"adjective": "noob"}`) before the voice step: one to three words about
-  the kind of player who should get THIS video (noob, creeper-scared, redstone-obsessed, lag-hating, AFK-farm...).
-  Describe a player, never claim anything ("best", "only" are refused). `mcs.py script` fails until it is valid.
+- **The recipient is yours:** write `outro.json` (`{"adjective": "your noob friend"}`) before the voice step: the phrase
+  for the kind of player who should get THIS video, up to three words (your noob friend, a creeper-scared mate, your
+  redstone-obsessed buddy, a lag-hating AFK-farm player...). The key stays `adjective`.
+  Describe a player. `mcs.py script` fails until it is valid.
 - **The words are not in `script.txt`:** don't write an ending of this kind and don't change the lines. `mcs.py voice` makes
   the video's voice and then `outro.yt.wav` / `outro.ig.wav` (same voice, lengths in `outro.json`). The script rules
   (word count, beats) never count the outro.

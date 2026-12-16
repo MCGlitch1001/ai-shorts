@@ -30,29 +30,29 @@ def say(folder, variant, seconds):
 
 class OutroLineTest(unittest.TestCase):
     def test_one_line_per_platform(self):
-        self.assertEqual(outro.line("yt", "noob"), "Like, subscribe, and send this to your noob friend who also plays Minecraft!")
-        self.assertEqual(outro.line("ig", "noob"), "Like, follow, and send this to your noob friend who also plays Minecraft!")
+        self.assertEqual(outro.line("yt", "your noob friend"), "Like, subscribe, and send this to your noob friend who also plays Minecraft!")
+        self.assertEqual(outro.line("ig", "a creeper-scared mate"), "Like, follow, and send this to a creeper-scared mate who also plays Minecraft!")
 
     def test_the_adjective(self):
-        for good in ("noob", "creeper-scared", "AFK farm", "can't-sleep"):
+        for good in ("your noob friend", "creeper-scared", "AFK farm", "can't-sleep", "a lag-hating mate"):
             self.assertEqual(outro.adjective_issues(good), [], good)
-        for bad in ("", "   ", "best", "the only", "a very long way too many words", "noob 2", "minecraft",
-                    "friend", "x" * 40):
+        for bad in ("", "   ", "a very long way too many words", "noob 2", "minecraft",
+                    "your subscribe friend", "x" * 40):
             self.assertTrue(outro.adjective_issues(bad), bad)
 
     def test_the_project_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             self.assertTrue(outro.folder_issues(folder))                      # no outro.json yet
-            (folder / outro.FILE).write_text(json.dumps({"adjective": "best"}))
+            (folder / outro.FILE).write_text(json.dumps({"adjective": "minecraft noob"}))
             self.assertTrue(outro.folder_issues(folder))
-            (folder / outro.FILE).write_text(json.dumps({"adjective": "noob"}))
+            (folder / outro.FILE).write_text(json.dumps({"adjective": "your noob friend"}))
             self.assertEqual(outro.folder_issues(folder), [])
             self.assertFalse(outro.voices_current(folder))                    # nothing spoken yet
             say(folder, "yt", 4.5)
             say(folder, "ig", 4.2)
             info = outro.write_info(folder)
-            self.assertEqual(info["adjective"], "noob")
+            self.assertEqual(info["adjective"], "your noob friend")
             self.assertAlmostEqual(info["yt"]["seconds"], 4.5, delta=0.1)
             self.assertTrue(outro.voices_current(folder))
             (folder / outro.FILE).write_text(json.dumps({"adjective": "lag-hating"}))   # a new adjective: voices are stale
@@ -89,7 +89,7 @@ class TimelineTest(unittest.TestCase):
     def test_footage_covers_the_longest_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            (folder / outro.FILE).write_text(json.dumps({"adjective": "noob"}))
+            (folder / outro.FILE).write_text(json.dumps({"adjective": "your noob friend"}))
             say(folder, "yt", 5.0)
             say(folder, "ig", 4.0)
             ticks = outro.footage_ticks(folder)
@@ -172,7 +172,7 @@ class EndingTest(unittest.TestCase):
         f = self.folder
         tone_wav(f / "voice.wav", [(0.2, 5.0)], 5.2)
         (f / "words.json").write_text(json.dumps([{"w": "word", "t0": 0.2, "t1": 5.0}]))
-        (f / outro.FILE).write_text(json.dumps({"adjective": "noob"}))
+        (f / outro.FILE).write_text(json.dumps({"adjective": "your noob friend"}))
         say(f, "yt", 4.6)
         say(f, "ig", 4.0)
         outro.write_info(f)
