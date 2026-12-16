@@ -18,11 +18,12 @@ STOP = set("a an and are as at be but by can does do for from get gets has have 
 BASE_TAGS = ["minecraft", "minecrafttips", "minecraftshorts"]
 ARCHETYPE_TAGS = {"exploit_compact": "minecrafthacks", "update_news": "minecraftupdate",
                   "two_in_one_hack": "minecraftbuild", "iterative_discovery": "minecraftredstone"}
-PINNED = {
-    "edition_reveal": "java or bedrock: which one are you on?",
-    "deliberate_omission": "what would you have done differently?",
-    "understated_claim": "rate this from 1 to 10. be honest.",
+PINNED = {   # fallbacks only: the agent writes the real pinned comment for each video
+    "edition_reveal": "Java or Bedrock, which one are you?",
+    "deliberate_omission": "What would you have done differently?",
+    "understated_claim": "Rate this from 1 to 10, honestly.",
 }
+PINNED_WORDS = (6, 7)   # one sentence, 6-7 words, written to make a viewer reply
 
 
 def _keys(text: str) -> set[str]:
@@ -68,7 +69,7 @@ def build(script: str, archetype: str, catalyst: str) -> dict[str, Any]:
     title = title[:1].upper() + title[1:]
     pinned = PINNED[catalyst]
     if leaks(pinned, script):
-        pinned = "what would you try next?"
+        pinned = "What would you try next instead?"
     return {
         "instagram": {"caption": caption_body, "hashtags": ["#" + t for t in tags]},
         "youtube": {"title": title, "pinned_comment": pinned},
@@ -91,6 +92,12 @@ def validate(pack: Any, script: str) -> list[str]:
         errs.append("the YouTube title must be 1-54 characters")
     if not pinned.strip():
         errs.append("a pinned comment prompt is required")
+    else:
+        n = len(re.findall(r"[A-Za-z0-9']+", pinned))
+        if not PINNED_WORDS[0] <= n <= PINNED_WORDS[1]:
+            errs.append(f"the pinned comment must be 6-7 words, got {n}")
+        if re.search(r"[.!?]\s+\S", pinned.strip()):
+            errs.append("the pinned comment must be one sentence")
     for name, text in (("caption", caption.replace("watch to the end", "")), ("title", title), ("pinned comment", pinned)):
         got = leaks(text, script)
         if got:

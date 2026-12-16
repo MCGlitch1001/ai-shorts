@@ -115,7 +115,7 @@ Rules for the loop:
 | 6 | Scene plans | `plans/<scene>.json` | `references/plans.md` | `python3 mcs.py check` |
 | 7 | Film | `scenes/<scene>/*.mp4` | `references/plans.md` (Recording) | `python3 mcs.py preview`, then `film` |
 | 8 | Edit | `edit.json`, the video | `references/edit.md` | `python3 mcs.py edit --check`, then `edit` |
-| 9 | Review | `publish_pack.json` (older style: `9-upload.md`) | `references/review.md` | `python3 mcs.py audit`, `publish`, `stop` |
+| 9 | Review | `publish_pack.json` with your own pinned comment: one sentence, 6-7 words, that invites a reply (older style: `9-upload.md`) | `references/review.md` | `python3 mcs.py audit`, `publish`, `stop` |
 
 ## Autopilot (default) vs. interactive
 

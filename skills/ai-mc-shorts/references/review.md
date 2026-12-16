@@ -43,6 +43,7 @@ Fix what fails first. Say what you checked.
 - [ ] `python3 mcs.py audit <project>` passes and `<out>_safezone.png` shows the captions and graphics clear of the app buttons.
 - [ ] The reset beat is a real second surprise, and the signature gag (if on) is never said or captioned.
 - [ ] `publish_pack.json` passes: nothing after Act 1 is given away.
+- [ ] The pinned comment is your own for this video: one sentence, 6-7 words, written to make a viewer reply.
 
 ## Finished cut only
 - [ ] No text or graphic is cut off by the frame edge (the edit prints `QA FAIL` for any; in-world 3D text is not

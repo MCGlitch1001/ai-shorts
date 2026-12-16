@@ -133,8 +133,10 @@ Add to a shot's `overlays`. All take `dur` (seconds, up to 6), `offset` (seconds
 
 `python3 mcs.py publish <project>` writes `publish_pack.json` and `publish_pack.md`: a lowercase Instagram caption
 that teases Act 1 only, 3-5 hashtags, a YouTube title under 55 characters and a pinned comment. It rejects anything
-that names something first said after Act 1. Edit the wording if you like, then run it again to re-check
-(`--force` regenerates).
+that names something first said after Act 1. The agent writes the pinned comment itself, for this video: one
+sentence of 6-7 words that makes a viewer want to reply (e.g. a choice or a rating, never a question about the
+reset or the twist). Put it in `youtube.pinned_comment` in `publish_pack.json`, then run `publish` again to
+re-check (`--force` regenerates the built-in fallback, so don't use it after writing your own).
 
 ## Audit
 
